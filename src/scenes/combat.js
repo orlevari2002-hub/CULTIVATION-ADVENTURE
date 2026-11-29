@@ -23,7 +23,7 @@ CA.Scenes.register("combat", (function () {
     // Cultivation makes the hero stronger in fights.
     const inj = CA.Injury.active(CA.state.hero, Date.now());
     const m = (inj ? inj.combatMult : 1) * CA.Cultivation.combatPower(CA.state.hero) * CA.Techniques.effect("combat");
-    const hpMult = m * CA.Gear.effect("hp");
+    const hpMult = m * CA.Gear.effect("hp") * CA.Body.effect("hp");
     const eq = CA.Techniques.equipped;
     battle = CA.Combat.create(ENCOUNTER, layout.bounds, "run" + runs++, {
       hp: hpMult, dmg: m,
@@ -32,7 +32,8 @@ CA.Scenes.register("combat", (function () {
       known: CA.state.techniques.known,
       realm: CA.state.hero.realm,
       owned: Object.keys(CA.state.gear.owned),
-      strike: CA.Gear.effect("strike"),
+      strike: CA.Gear.effect("strike") * CA.Body.effect("strike"),
+      guard: CA.Body.effect("guard"),
       reach: CA.Gear.effect("reach"),
       combatQi: CA.Gear.effect("combatQi"),
       qiRegen: CA.Gear.effect("qiRegen"),
@@ -82,6 +83,16 @@ CA.Scenes.register("combat", (function () {
         for (const l of battle.newLoot) CA.Inventory.add(l.item, l.n);
         battle.newLoot.length = 0;
         CA.Save.request();
+      }
+      // Fighting tempers the body as it happens.
+      if (battle.newTemper > 0) {
+        const stages = CA.Body.add(battle.newTemper);
+        battle.newTemper = 0;
+        if (stages > 0) {
+          const bs = CA.Body.status();
+          battle.events.push({ type: "body", x: battle.hero.x, y: battle.hero.y, text: bs.realmName + " · " + bs.stageName });
+          CA.Save.request();
+        }
       }
       // Gear found goes straight to the hero.
       if (battle.newGear.length) {

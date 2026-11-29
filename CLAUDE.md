@@ -173,8 +173,10 @@ numbers live in `data/realms.js`.
 
 **Endless growth.** Realms are data, so new realms *beyond* Unbroken Sky
 can be added later as the story reveals that the sky is not the limit.
-On top of that, body cultivation has **no hard cap**, so there is always
-something to improve. **Techniques and gear are different (user's decision
+Body cultivation has the **same shape as the Qi path** (user's choice): 9
+body realms × 4 stages (Hardened Skin, Corded Sinew, Iron Bone, Jade
+Marrow, Boiling Blood, Drumming Heart, Mountain Frame, Undying Flesh,
+Heaven-Forged Body), also extendable in data. **Techniques and gear are different (user's decision
 for techniques; gear follows the same idea):** each technique's mastery stops at a limit (5 levels for now),
 and techniques belong to realms (`tier`): higher realms unlock new,
 stronger techniques that fit them, so growth in techniques means finding
@@ -484,7 +486,6 @@ passes. Each addition is mainly **new data**, following the rules above.
 
 - Exact balance numbers (Qi rates, breakthrough chances, injury
   duration) — decided by playing, step by step.
-- Body cultivation tiers: names and count (decide in step 8).
 
 ## 13. Progress log
 
@@ -625,3 +626,16 @@ passes. Each addition is mainly **new data**, following the rules above.
   10%, rogue disciples 8% (`gear` drops with a `pool`); a duplicate becomes 2
   Beast Cores. Gear follows the same rule as techniques: upgrade limit +
   realm tier (applied without asking; user can veto).
+- 2026-11-29 — Fix (user report): Beast Cores could be used when the
+  breakthrough chance was already at its 97% limit, wasting them. Now the
+  button is disabled ("chance is at its highest").
+- 2026-11-29 — **Step 8 done (body cultivation).** `data/body.js` +
+  `src/systems/body.js` (`CA.state.body` {realm, stage, temper}) + Body
+  screen (`src/scenes/body.js`, top bar on meditation / Y). Tempering comes
+  only from fighting (strike +1, wound +3, kill: enemy `tempering`) and from
+  refining **Beast Blood** (new drop: wolves 25%, boars 60%; +25 each).
+  Stages advance by themselves; Peak → next body realm costs Beast Blood
+  ×3 per realm ("Break the Body", no failure). Body gives HP ×1.06/stage
+  ×1.5/realm, strike ×1.04/×1.3, damage taken ×0.98/×0.88. Fights show
+  "Body tempered" when a stage is reached and "body +N" on the end screen.
+  Meditation's top bar is now Techniques · Body · Gear.

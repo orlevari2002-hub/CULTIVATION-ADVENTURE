@@ -18,7 +18,7 @@ CA.Combat = (function () {
     // strike / reach: basic strike damage and range; combatQi / qiRegen:
     // the Qi pool in fights; owned: gear ids already owned (for drops).
     const m = Object.assign({ hp: 1, dmg: 1, techniques: hd.techniques, techMult: [1, 1], known: [], realm: 0,
-      strike: 1, reach: 1, combatQi: 0, qiRegen: 1, owned: [] }, mods);
+      strike: 1, reach: 1, combatQi: 0, qiRegen: 1, owned: [], guard: 1 }, mods);
     return {
       enc, bounds, mods: m,
       rng: CA.Rng.create(seed || encounterId),
@@ -34,6 +34,8 @@ CA.Combat = (function () {
       projectiles: [],
       loot: {},
       newLoot: [],
+      temper: 0,        // body tempering earned in this fight
+      newTemper: 0,     // not yet handed to the body (the scene drains it)
       gear: [],         // gear ids found in this fight
       newGear: [],      // not yet handed to the hero (the scene drains it)
       scrolls: [],      // technique ids found in this fight
@@ -169,6 +171,7 @@ CA.Combat = (function () {
       h.hitIds.add(e.id);
       const dmg = Math.round(a.damage * b.mods.strike * b.rng.range(0.9, 1.1));
       hitEnemy(b, e, dmg, norm(dx, dy), a.knockback);
+      addTemper(b, CA.Data.body.sources.strike);
       // Striking with the body draws Qi out of the fight.
       h.qi = Math.min(h.maxQi, h.qi + (e.def.qiOnHit || 0));
       b.hitStop = Math.max(b.hitStop, a.hitStop);
@@ -251,7 +254,9 @@ CA.Combat = (function () {
       if (h.state === "dodge") b.events.push({ type: "evade", x: h.x, y: h.y });
       return false;
     }
+    amount = Math.max(1, Math.round(amount * b.mods.guard));
     h.hp = Math.max(0, h.hp - amount);
+    addTemper(b, CA.Data.body.sources.hurt); // pain tempers the body
     h.invuln = hd.hurtInvuln;
     h.flash = 0.12;
     h.kx = dir.x * 260; h.ky = dir.y * 260;
@@ -308,6 +313,7 @@ CA.Combat = (function () {
     if (e.hp <= 0) {
       e.dead = true;
       b.events.push({ type: "kill", x: e.x, y: e.y, dir });
+      addTemper(b, e.def.tempering || 0);
       dropLoot(b, e);
     }
   }
@@ -319,6 +325,11 @@ CA.Combat = (function () {
     b.loot[item] = (b.loot[item] || 0) + n;
     b.newLoot.push({ item, n });
     b.events.push({ type: "loot", item, n, x, y });
+  }
+
+  function addTemper(b, n) {
+    b.temper += n;
+    b.newTemper += n;
   }
 
   // A technique scroll: one this hero doesn't know yet, from the area's

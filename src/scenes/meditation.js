@@ -38,13 +38,17 @@ CA.Scenes.register("meditation", (function () {
       L.stoneBtn = { x: L.ventureBtn.x, y: iy, w: bw, h: 50 };
       L.infoY = iy - 25 - 44;
       L.cx = W / 2;
-      L.techBtn = { x: 16 + 62, y: 26, w: 124, h: 38, small: true };
-      L.gearBtn = { x: W - 16 - 62, y: 26, w: 124, h: 38, small: true };
+      // Top bar: Techniques · Body · Gear.
+      const tw = Math.min(130, (W - 40) / 3);
+      L.techBtn = { x: W / 2 - tw - 6, y: 26, w: tw, h: 38, small: true };
+      L.bodyBtn = { x: W / 2, y: 26, w: tw, h: 38, small: true };
+      L.gearBtn = { x: W / 2 + tw + 6, y: 26, w: tw, h: 38, small: true };
       areaW = W;
     } else {
       const colX = W - 130;
-      L.techBtn = { x: colX - 54, y: H / 2 - 165, w: 102, h: 44, small: true };
-      L.gearBtn = { x: colX + 54, y: H / 2 - 165, w: 102, h: 44, small: true };
+      L.gearBtn = { x: W - 16 - 52, y: 30, w: 104, h: 40, small: true };
+      L.bodyBtn = { x: W - 16 - 52 - 110, y: 30, w: 104, h: 40, small: true };
+      L.techBtn = { x: W - 16 - 52 - 220, y: 30, w: 104, h: 40, small: true };
       L.coreBtn = { x: colX, y: H / 2 - 105, w: 210, h: 50 };
       L.stoneBtn = { x: colX, y: H / 2 - 45, w: 210, h: 50 };
       L.breakBtn = { x: colX, y: H / 2 + 25, w: 210, h: 58 };
@@ -308,10 +312,10 @@ CA.Scenes.register("meditation", (function () {
     const cores = CA.Inventory.count("beast_core");
     const coreUse = CA.Data.items.beast_core.use;
     let coreSub;
-    if ((hero.prepBonus || 0) >= coreUse.maxBonus - 1e-9) coreSub = "breakthrough +" + Math.round(coreUse.maxBonus * 100) + "% (most)";
+    if (!CA.Inventory.coreWouldHelp(hero)) coreSub = "chance is at its highest";
     else if (cores === 0) coreSub = "dropped by beasts";
+    else if (st.prepBonus > 0) coreSub = "now +" + Math.round(st.prepBonus * 100) + "%, use for +" + Math.round(coreUse.breakthroughBonus * 100) + "%";
     else coreSub = "+" + Math.round(coreUse.breakthroughBonus * 100) + "% next breakthrough";
-    if (st.prepBonus > 0 && cores > 0 && (hero.prepBonus || 0) < coreUse.maxBonus - 1e-9) coreSub = "now +" + Math.round(st.prepBonus * 100) + "%, use for +" + Math.round(coreUse.breakthroughBonus * 100) + "%";
     const core = Object.assign({}, L.coreBtn, {
       label: "Beast Core ×" + cores, sub: coreSub + (keys ? "  ·  1" : ""),
       disabled: !CA.Inventory.canUseCore(hero) || phase !== "idle",
@@ -325,7 +329,8 @@ CA.Scenes.register("meditation", (function () {
     });
     const tech = Object.assign({}, L.techBtn, { label: "Techniques", disabled: phase !== "idle" });
     const gear = Object.assign({}, L.gearBtn, { label: "Gear", disabled: phase !== "idle" });
-    return { brk, ven, core, stone, tech, gear };
+    const body = Object.assign({}, L.bodyBtn, { label: "Body", disabled: phase !== "idle" });
+    return { brk, ven, core, stone, tech, gear, body };
   }
 
   function drawResult(ctx, L) {
@@ -375,7 +380,7 @@ CA.Scenes.register("meditation", (function () {
       phaseT += dt;
       const L = layout();
       const st = CA.Cultivation.status(CA.state.hero, Date.now());
-      const { brk, ven, core, stone, tech, gear } = buttons(L, st);
+      const { brk, ven, core, stone, tech, gear, body } = buttons(L, st);
 
       if (feedback) { feedback.t += dt; if (feedback.t > feedback.life) feedback = null; }
       if (notice) { notice.t += dt; if (notice.t > notice.life) notice = null; }
@@ -400,6 +405,8 @@ CA.Scenes.register("meditation", (function () {
           CA.Scenes.switchTo("techniques");
         } else if (CA.UI.pressed(gear) || CA.Input.pressed("gear")) {
           CA.Scenes.switchTo("gear");
+        } else if (CA.UI.pressed(body) || CA.Input.pressed("body")) {
+          CA.Scenes.switchTo("body");
         } else if ((CA.UI.pressed(core) || CA.Input.pressed("item1")) && CA.Inventory.useCore(CA.state.hero)) {
           say("The core's wild Qi steadies you: +" + Math.round(CA.state.hero.prepBonus * 100) + "% next breakthrough", CA.Ink.tone(0.15), 2.4);
           burstMotes(L, 10, 2);
@@ -411,7 +418,7 @@ CA.Scenes.register("meditation", (function () {
             burstMotes(L, 24, 2.5);
             CA.Save.request();
           }
-        } else if ((CA.Input.pressed("tap") && !CA.UI.onAny([brk, ven, core, stone, tech, gear])) || CA.Input.pressed("dodge")) {
+        } else if ((CA.Input.pressed("tap") && !CA.UI.onAny([brk, ven, core, stone, tech, gear, body])) || CA.Input.pressed("dodge")) {
           breathe(L);
         }
       } else if (phase === "attempt") {
@@ -445,9 +452,10 @@ CA.Scenes.register("meditation", (function () {
       drawBlooms(ctx);
 
       drawInfo(ctx, L, st);
-      const { brk, ven, core, stone, tech, gear } = buttons(L, st);
+      const { brk, ven, core, stone, tech, gear, body } = buttons(L, st);
       CA.UI.button(ctx, tech);
       CA.UI.button(ctx, gear);
+      CA.UI.button(ctx, body);
       CA.UI.button(ctx, brk);
       CA.UI.button(ctx, ven);
       CA.UI.button(ctx, core);

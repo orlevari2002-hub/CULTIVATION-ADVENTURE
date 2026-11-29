@@ -25,6 +25,7 @@ CA.State = (function () {
         method: "method_dust_road",
         uses: {},             // technique id -> times used in fights (mastery)
       },
+      body: { realm: 0, stage: 0, temper: 0 },   // body cultivation
       gear: {
         owned: { rusted_sword: 0 },  // item id -> upgrade level
         weapon: "rusted_sword",

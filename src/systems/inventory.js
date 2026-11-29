@@ -15,9 +15,15 @@ CA.Inventory = (function () {
   }
 
   // Beast Core: +chance for the next breakthrough, up to a limit.
-  function canUseCore(hero) {
+  // Not when it would do nothing: the bonus is at its limit, or the chance
+  // is already as high as it can go (the cores would be wasted).
+  function coreWouldHelp(hero) {
     const u = CA.Data.items.beast_core.use;
-    return count("beast_core") > 0 && (hero.prepBonus || 0) < u.maxBonus - 1e-9;
+    return (hero.prepBonus || 0) < u.maxBonus - 1e-9 &&
+      CA.Cultivation.chance(hero) < CA.Data.realms.maxChance - 1e-9;
+  }
+  function canUseCore(hero) {
+    return count("beast_core") > 0 && coreWouldHelp(hero);
   }
   function useCore(hero) {
     if (!canUseCore(hero)) return false;
@@ -37,5 +43,5 @@ CA.Inventory = (function () {
     return CA.Cultivation.addSeconds(hero, CA.Data.items.spirit_stone.use.qiMinutes * 60, now);
   }
 
-  return { count, add, name, canUseCore, useCore, canUseStone, useStone };
+  return { count, add, name, canUseCore, coreWouldHelp, useCore, canUseStone, useStone };
 })();

@@ -28,6 +28,7 @@ CA.Input = (function () {
     item2:  ["Digit2"],
     techniques: ["KeyT"],
     gear:   ["KeyG"],
+    body:   ["KeyY"],
     tap:    [],  // any touch on the screen (set by CA.Touch)
   };
 
