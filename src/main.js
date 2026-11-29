@@ -4,7 +4,9 @@
   CA.Input.init();
   CA.Touch.init();
   CA.Text.load().then(function () {
-    CA.Scenes.switchTo("combat");
+    // Qi flows in all the time, whatever the hero is doing (idle game).
+    CA.Loop.addSystem((dt) => CA.Cultivation.tick(CA.state.hero, dt, Date.now()));
+    CA.Scenes.switchTo("meditation");
     CA.Loop.start();
   });
 })();

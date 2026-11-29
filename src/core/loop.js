@@ -13,6 +13,10 @@ CA.Loop = (function () {
   let last = 0;
   let acc = 0;
   let running = false;
+  // Game-wide systems that run every tick, whatever the scene (e.g. Qi
+  // flowing in while you fight): CA.Loop.addSystem(fn(dt)).
+  const systems = [];
+  function addSystem(fn) { systems.push(fn); }
 
   function frame(nowMs) {
     if (!running) return;
@@ -24,6 +28,7 @@ CA.Loop = (function () {
 
     while (acc >= STEP) {
       CA.Debug.countUpdate();
+      for (const fn of systems) fn(STEP);
       CA.Scenes.update(STEP);
       CA.Input.endTick();
       acc -= STEP;
@@ -51,5 +56,5 @@ CA.Loop = (function () {
     running = false;
   }
 
-  return { STEP, start, stop };
+  return { STEP, start, stop, addSystem };
 })();

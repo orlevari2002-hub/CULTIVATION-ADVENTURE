@@ -27,6 +27,7 @@ CA.Touch = (function () {
   const cooldowns = {};      // action -> 0..1 (1 = just used)
   const disabled = {};       // action -> true when it can't be used now
   let joy = null;            // { id, ox, oy, x, y }
+  let stickOn = true;        // scenes without walking turn the joystick off
   const pressedBy = {};      // pointerId -> action
 
   function layout() {
@@ -49,16 +50,19 @@ CA.Touch = (function () {
   }
 
   function onDown(e) {
-    if (e.pointerType === "mouse") return; // desktop uses the keyboard
+    const p = CA.Screen.toLogical(e.clientX, e.clientY);
+    // Any tap or click is reported with its position (menus, on-screen
+    // buttons). Only touches drive the joystick and action buttons.
+    CA.Input.tapAt(p.x, p.y);
+    if (e.pointerType === "mouse") return;
     enabled = true;
     e.preventDefault();
-    const p = CA.Screen.toLogical(e.clientX, e.clientY);
-    CA.Input.pulse("tap");
+    if (!stickOn && !buttons.length) return;
     const action = hitButton(p);
     if (action) {
       pressedBy[e.pointerId] = action;
       CA.Input.virtualDown(action);
-    } else if (!joy && p.x < CA.Screen.W * 0.5) {
+    } else if (stickOn && !joy && p.x < CA.Screen.W * 0.5) {
       joy = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y };
     } else {
       return;
@@ -109,6 +113,11 @@ CA.Touch = (function () {
     buttons = list.map((b) => (typeof b === "string" ? { action: b } : b));
   }
 
+  function setJoystick(on) {
+    stickOn = on;
+    if (!on && joy) { joy = null; CA.Input.setStick(0, 0); }
+  }
+
   function setDisabled(action, value) {
     disabled[action] = !!value;
   }
@@ -121,6 +130,7 @@ CA.Touch = (function () {
   function render(ctx) {
     if (!enabled) return;
     ctx.save();
+    if (stickOn) {
 
     // Joystick (or a faint hint where it usually goes).
     const jx = joy ? joy.ox : EDGE + 70, jy = joy ? joy.oy : CA.Screen.H - EDGE - 70;
@@ -134,6 +144,7 @@ CA.Touch = (function () {
     const ky = joy ? jy + Math.max(-1, Math.min(1, (joy.y - jy) / STICK_RADIUS)) * STICK_RADIUS : jy;
     ctx.globalAlpha = joy ? 0.8 : 0.3;
     CA.Ink.blot(ctx, kx, ky, 20, { color: CA.Ink.tone(0.15), seed: "knob" });
+    }
 
     // Buttons.
     for (const b of layout()) {
@@ -170,7 +181,7 @@ CA.Touch = (function () {
   }
 
   return {
-    init, setButtons, setCooldown, setDisabled, render,
+    init, setButtons, setCooldown, setDisabled, setJoystick, render,
     get enabled() { return enabled; },
   };
 })();

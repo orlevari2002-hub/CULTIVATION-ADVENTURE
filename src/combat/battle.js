@@ -457,8 +457,14 @@ CA.Combat = (function () {
     separate(b);
     clamp(b, b.hero);
     for (const e of b.enemies) {
-      // A charge ends when the beast slams into the edge of the arena.
-      if (clamp(b, e) && e.state === "lunge") { e.state = "recover"; e.stateTime = 0; }
+      const bx = e.x, by = e.y;
+      if (!clamp(b, e) || e.state !== "lunge") continue;
+      // A charge ends when the beast slams INTO the edge of the arena: most
+      // of this frame's movement was blocked. Charging along an edge, or
+      // starting next to one at an angle, must not cancel it.
+      const pushedBack = -((e.x - bx) * e.dir.x + (e.y - by) * e.dir.y);
+      const step = e.def.attack.lungeSpeed * dt;
+      if (e.stateTime > 0.08 && pushedBack > step * 0.6) { e.state = "recover"; e.stateTime = 0; }
     }
   }
 

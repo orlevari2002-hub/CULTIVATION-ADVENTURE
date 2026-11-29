@@ -522,3 +522,19 @@ passes. Each addition is mainly **new data**, following the rules above.
   hits a wall) and Rogue Disciple (straw hat, keeps away, raises a red-lit
   hand and throws Qi darts). Ash Valley now has 5 waves. Next: user tests;
   then step 3 (meditation / idle).
+- 2026-11-29 — Fix: the boar's charge was cancelled whenever it touched an
+  arena edge (e.g. charging along it). Now it only ends when the charge is
+  mostly blocked head-on.
+- 2026-11-29 — **Step 3 done (meditation).** The game now opens on the
+  meditation screen. Realms and numbers in `data/realms.js` (all 9 realms,
+  4 sub-stages, cap = qiBase × 1.45^stage). Logic in
+  `src/systems/cultivation.js`; state in `CA.state` (`src/core/state.js`).
+  Qi flows in all the time, also during fights (`CA.Loop.addSystem`), and
+  stops at the cap. An ensō ring fills with Qi and turns gold when full.
+  Focused breathing: tap (Space) at the top of each breath for bonus Qi,
+  streaks up to ×4. Break Through (B / Enter): minor 85%, major 55%, +8% per
+  failure; failure = "Backlash" (lose 35% of the stage's Qi, half Qi rate
+  and no attempts for 30 s, 60 s for a major one). Venture Out (E) goes to
+  Ash Valley; after the fight you return to meditation. Menu buttons work by
+  tap or mouse click (`src/ui/buttons.js`). Numbers shown via
+  `CA.Format.num`. Not yet: saving (step 4), rewards from fights (step 5).

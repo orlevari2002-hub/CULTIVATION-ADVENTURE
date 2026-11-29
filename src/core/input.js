@@ -22,6 +22,8 @@ CA.Input = (function () {
     confirm:["Enter"],
     back:   ["Escape"],
     debug:  ["Backquote", "F3"],
+    breakthrough: ["KeyB"],
+    venture: ["KeyE"],
     tap:    [],  // any touch on the screen (set by CA.Touch)
   };
 
@@ -86,6 +88,17 @@ CA.Input = (function () {
     justPressed.add(action);
   }
 
+  // A tap or click at a logical position. Read it with tapped() during the
+  // next update tick (e.g. to press an on-screen menu button).
+  let tap = null;
+  function tapAt(x, y) {
+    tap = { x, y };
+    justPressed.add("tap");
+  }
+  function tapped() {
+    return justPressed.has("tap") ? tap : null;
+  }
+
   function setStick(x, y) {
     stick = { x, y };
   }
@@ -112,5 +125,5 @@ CA.Input = (function () {
     justPressed.clear();
   }
 
-  return { BINDINGS, init, down, pressed, endTick, releaseAll, axis, virtualDown, virtualUp, setStick, pulse };
+  return { BINDINGS, init, down, pressed, endTick, releaseAll, axis, virtualDown, virtualUp, setStick, pulse, tapAt, tapped };
 })();

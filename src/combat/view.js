@@ -332,7 +332,7 @@ CA.CombatView = (function () {
       CA.Text.title(ctx, title, L.W / 2, L.H * 0.45, { size, align: "center" });
       if (b.resultTime > 0.8) {
         const hint = CA.Touch.enabled ? "Tap to " : "Press Enter to ";
-        CA.Text.body(ctx, hint + (win ? "fight again" : "rise again"), L.W / 2, L.H * 0.45 + 40, { size: 18, align: "center", alpha: 0.8 });
+        CA.Text.body(ctx, hint + "return to meditation", L.W / 2, L.H * 0.45 + 40, { size: 18, align: "center", alpha: 0.8 });
       }
       ctx.restore();
     }

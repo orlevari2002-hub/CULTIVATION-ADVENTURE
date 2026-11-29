@@ -100,3 +100,38 @@ CA.Ink.figure = function (ctx, x, y, opts) {
 
   ctx.restore();
 };
+
+// The hero seated in meditation, seen from the front: crossed legs, hands
+// resting together, a straight back. `breath` (0..1) lifts the shoulders.
+//
+//   CA.Ink.seated(ctx, x, y, { size, time, breath, tone })
+CA.Ink.seated = function (ctx, x, y, opts) {
+  const o = Object.assign({ size: 1, time: 0, breath: 0, tone: 0, seed: "seated" }, opts);
+  const s = o.size, b = o.breath;
+  const ink = CA.Ink.tone(o.tone);
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Crossed legs: a wide, low mass.
+  CA.Ink.stroke(ctx, [{ x: -30 * s, y: -6 * s }, { x: 0, y: -12 * s }, { x: 30 * s, y: -6 * s }],
+    { width: 15 * s, color: ink, seed: o.seed + "legs", taperStart: 0.25, taperEnd: 0.25, dry: 0.3 });
+  // Robe: a triangle rising to the shoulders.
+  ctx.fillStyle = ink;
+  ctx.beginPath();
+  ctx.moveTo(-24 * s, -10 * s);
+  ctx.quadraticCurveTo(-20 * s, -38 * s, -13 * s, (-54 - b * 2) * s);
+  ctx.quadraticCurveTo(0, (-58 - b * 2.5) * s, 13 * s, (-54 - b * 2) * s);
+  ctx.quadraticCurveTo(20 * s, -38 * s, 24 * s, -10 * s);
+  ctx.closePath();
+  ctx.fill();
+  // Arms meeting at the lap, and the pale hands.
+  CA.Ink.stroke(ctx, [{ x: -14 * s, y: (-50 - b * 2) * s }, { x: -19 * s, y: -30 * s }, { x: -5 * s, y: -18 * s }],
+    { width: 6 * s, color: CA.Ink.tone(Math.min(1, o.tone + 0.3)), seed: o.seed + "arml", taperEnd: 0.3 });
+  CA.Ink.stroke(ctx, [{ x: 14 * s, y: (-50 - b * 2) * s }, { x: 19 * s, y: -30 * s }, { x: 5 * s, y: -18 * s }],
+    { width: 6 * s, color: CA.Ink.tone(Math.min(1, o.tone + 0.3)), seed: o.seed + "armr", taperEnd: 0.3 });
+  CA.Ink.blot(ctx, 0, -18 * s, 4 * s, { color: CA.Ink.tone(Math.min(1, o.tone + 0.55)), seed: o.seed + "hands" });
+  // Head and topknot.
+  CA.Ink.blot(ctx, 0, (-64 - b * 2.5) * s, 8 * s, { color: ink, seed: o.seed + "head", rough: 0.05 });
+  CA.Ink.blot(ctx, 0, (-74 - b * 2.5) * s, 3.4 * s, { color: ink, seed: o.seed + "knot" });
+  ctx.restore();
+};

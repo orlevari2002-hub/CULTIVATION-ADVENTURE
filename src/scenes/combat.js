@@ -41,7 +41,7 @@ CA.Scenes.register("combat", (function () {
       if (battle.result) {
         if (battle.resultTime > 0.8 &&
             (CA.Input.pressed("confirm") || CA.Input.pressed("attack") || CA.Input.pressed("tap"))) {
-          start();
+          CA.Scenes.switchTo("meditation");
           return;
         }
       }
