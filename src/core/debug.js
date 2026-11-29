@@ -1,7 +1,7 @@
 // Debug overlay: FPS (frames drawn) and UPS (logic updates) per second.
 // Toggle with ` (backquote) or F3.
 CA.Debug = (function () {
-  let visible = true;
+  let visible = false;
   let frames = 0, updates = 0;
   let fps = 0, ups = 0;
   let windowStart = performance.now();

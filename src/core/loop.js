@@ -32,6 +32,7 @@ CA.Loop = (function () {
     const ctx = CA.Screen.ctx;
     CA.Screen.beginFrame();
     CA.Scenes.render(ctx, acc / STEP);
+    CA.Touch.render(ctx);
     CA.Debug.countFrame();
     CA.Debug.render(ctx);
 

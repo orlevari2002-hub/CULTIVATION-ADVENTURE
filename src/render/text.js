@@ -8,7 +8,9 @@ CA.Text = (function () {
   // Fallbacks in case a font file fails to load.
   const TITLE_FONT = '"Kaushan Script", "Brush Script MT", cursive';
   const BODY_FONT = '"EB Garamond", Garamond, Georgia, serif';
-  const MIN_BODY_SIZE = 18; // logical units; smaller body text isn't readable
+  // Logical units. The screen's short side is 480 units, so on a phone 16
+  // units is about 13 CSS pixels: the smallest still comfortable to read.
+  const MIN_BODY_SIZE = 16;
 
   let loaded = { title: false, body: false };
 
@@ -48,18 +50,20 @@ CA.Text = (function () {
     ctx.globalAlpha *= o.alpha === undefined ? 1 : o.alpha;
     ctx.fillStyle = o.color || CA.Ink.PALETTE.ink;
     ctx.fillText(text, x, y);
+    const width = ctx.measureText(text).width;
     ctx.restore();
+    return width;
   }
 
   function title(ctx, text, x, y, opts) {
-    const o = Object.assign({ size: 56 }, opts);
-    draw(ctx, text, x, y, o.size + "px " + TITLE_FONT, o);
+    const o = Object.assign({ size: 40 }, opts);
+    return draw(ctx, text, x, y, o.size + "px " + TITLE_FONT, o);
   }
 
   function body(ctx, text, x, y, opts) {
-    const o = Object.assign({ size: 22, weight: 400 }, opts);
+    const o = Object.assign({ size: 18, weight: 400 }, opts);
     o.size = Math.max(MIN_BODY_SIZE, o.size);
-    draw(ctx, text, x, y, o.weight + " " + o.size + "px " + BODY_FONT, o);
+    return draw(ctx, text, x, y, o.weight + " " + o.size + "px " + BODY_FONT, o);
   }
 
   return {

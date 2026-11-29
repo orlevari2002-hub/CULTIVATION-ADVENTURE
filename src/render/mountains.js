@@ -20,6 +20,8 @@ CA.Ink = CA.Ink || {};
       bottom: 0.86,   // foot line of the front layer
       // Same as the screen, so drawLayer can use its fast 1:1 path.
       resolution: CA.Screen.pixelScale,
+      peakBack: null,   // tallest peak of the back / front layer, logical
+      peakFront: null,  // units (default: a fraction of the screen height)
     }, opts);
     const W = CA.Screen.W, H = CA.Screen.H;
     const rng = CA.Rng.create(o.seed);
@@ -30,9 +32,12 @@ CA.Ink = CA.Ink || {};
       const parallax = lerp(0.04, 0.35, d);
       const margin = Math.ceil(parallax * W * 0.5) + 40;
       const baseY = H * lerp(o.top, o.bottom, d);
-      const maxH = H * lerp(0.34, 0.20, d);
+      const maxH = lerp(o.peakBack || H * 0.34, o.peakFront || H * 0.20, d);
       const tone = lerp(0.74, 0.12, d); // 0 ink, 1 paper
       const layerSeed = o.seed + ":" + i;
+      // Brush marks scale with the mountains, so small, far ranges don't get
+      // huge strokes.
+      const brush = Math.max(0.35, Math.min(1.2, maxH / 150));
 
       // Ridge = the highest of several pointy peaks, plus gentle noise.
       const peaks = [];
@@ -92,18 +97,18 @@ CA.Ink = CA.Ink || {};
           for (let k = 0; k < nTex; k++) {
             const p = ridge[lr.int(0, ridge.length - 1)];
             if (baseY - p.y < maxH * 0.25) continue; // only on real slopes
-            const len = lr.range(18, 60) * lerp(0.7, 1.2, d);
+            const len = lr.range(18, 60) * lerp(0.7, 1.2, d) * brush;
             const dir = lr.next() < 0.5 ? -1 : 1;
             CA.Ink.stroke(ctx, [
               { x: p.x, y: p.y + 4 },
               { x: p.x + dir * len * 0.3, y: p.y + len * 0.5 },
               { x: p.x + dir * len * 0.45, y: p.y + len },
             ], {
-              width: lr.range(2, 5) * lerp(0.8, 1.4, d),
+              width: lr.range(2, 5) * lerp(0.8, 1.4, d) * brush,
               color: CA.Ink.tone(Math.max(0, tone - 0.1)),
-              alpha: lr.range(0.25, 0.5),
+              alpha: lr.range(0.12, 0.28),
               seed: lr.int(1, 1e9),
-              taperStart: 0.05, taperEnd: 0.7, dry: 0.25,
+              taperStart: 0.05, taperEnd: 0.7, dry: 0,
             });
           }
         }
@@ -117,7 +122,7 @@ CA.Ink = CA.Ink || {};
           for (let j = k; j <= end; j += 3) pts.push(ridge[j]);
           if (pts.length >= 2) {
             CA.Ink.stroke(ctx, pts, {
-              width: lerp(2.2, 6, d) * lr.range(0.8, 1.2),
+              width: lerp(2.2, 6, d) * lr.range(0.8, 1.2) * Math.max(0.6, brush),
               color: CA.Ink.tone(Math.max(0, tone - 0.18)),
               alpha: lerp(0.5, 0.95, d),
               seed: lr.int(1, 1e9),

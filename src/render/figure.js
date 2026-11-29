@@ -8,7 +8,7 @@
 CA.Ink = CA.Ink || {};
 
 CA.Ink.figure = function (ctx, x, y, opts) {
-  const o = Object.assign({ facing: 1, time: 0, moving: false, size: 1, seed: "hero", tone: 0 }, opts);
+  const o = Object.assign({ facing: 1, time: 0, moving: false, size: 1, seed: "hero", tone: 0, alpha: 1, shadow: true }, opts);
   const s = o.size;
   const f = o.facing;
   const t = o.time;
@@ -22,8 +22,10 @@ CA.Ink.figure = function (ctx, x, y, opts) {
 
   ctx.save();
   ctx.translate(x, y);
+  ctx.globalAlpha *= o.alpha;
 
   // Ground shadow: a pale wash.
+  if (o.shadow) {
   const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, 30 * s);
   sg.addColorStop(0, CA.Ink.tone(0.3, 0.28));
   sg.addColorStop(1, CA.Ink.tone(0.3, 0));
@@ -32,6 +34,7 @@ CA.Ink.figure = function (ctx, x, y, opts) {
   ctx.fillStyle = sg;
   ctx.fillRect(-30 * s, -30 * s, 60 * s, 60 * s);
   ctx.restore();
+  }
 
   ctx.translate(0, -bob);
 

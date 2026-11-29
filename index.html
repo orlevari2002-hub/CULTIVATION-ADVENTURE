@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#2a2723">
   <title>Cultivation Adventure</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -11,7 +14,7 @@
 
   <!--
     Plain scripts, loaded in order (no ES modules: they don't work on file://).
-    Order matters: core first, then scenes, then main.
+    Order matters: core, render, ui, data, combat, scenes, then main.
   -->
   <script src="src/core/ca.js"></script>
   <script src="src/core/rng.js"></script>
@@ -29,8 +32,17 @@
   <script src="src/render/mountains.js"></script>
   <script src="src/render/figure.js"></script>
   <script src="src/render/seal.js"></script>
+  <script src="src/render/beast.js"></script>
 
-  <script src="src/scenes/sandbox.js"></script>
+  <script src="data/combat.js"></script>
+  <script src="data/enemies.js"></script>
+
+  <script src="src/ui/touch.js"></script>
+
+  <script src="src/combat/battle.js"></script>
+  <script src="src/combat/view.js"></script>
+
+  <script src="src/scenes/combat.js"></script>
 
   <script src="src/main.js"></script>
 </body>

@@ -1,10 +1,14 @@
-// Keyboard input, mapped to named ACTIONS.
+// Keyboard (and virtual touch) input, mapped to named ACTIONS.
 //
 // Game code never asks about raw keys, only about actions ("left", "dodge"),
 // so keys can be remapped later in one place.
 //
 //   CA.Input.down("left")      -> true while held
 //   CA.Input.pressed("dodge")  -> true only on the update tick it was pressed
+//   CA.Input.axis()            -> {x, y} movement, length <= 1 (keys or joystick)
+//
+// Touch controls (src/ui/touch.js) feed in through virtualDown/virtualUp and
+// setStick, so game code doesn't care where input comes from.
 CA.Input = (function () {
   const BINDINGS = {
     up:     ["KeyW", "ArrowUp"],
@@ -18,6 +22,7 @@ CA.Input = (function () {
     confirm:["Enter"],
     back:   ["Escape"],
     debug:  ["Backquote", "F3"],
+    tap:    [],  // any touch on the screen (set by CA.Touch)
   };
 
   // code -> [action, ...]
@@ -30,6 +35,8 @@ CA.Input = (function () {
 
   const held = new Set();      // keys currently held
   const justPressed = new Set(); // actions pressed since the last update tick
+  const virtualHeld = new Set(); // actions held by on-screen buttons
+  let stick = { x: 0, y: 0 };    // on-screen joystick, length <= 1
 
   function onKeyDown(e) {
     const actions = keyToActions[e.code];
@@ -49,6 +56,8 @@ CA.Input = (function () {
   function releaseAll() {
     held.clear();
     justPressed.clear();
+    virtualHeld.clear();
+    stick = { x: 0, y: 0 };
   }
 
   function init() {
@@ -58,8 +67,40 @@ CA.Input = (function () {
   }
 
   function down(action) {
+    if (virtualHeld.has(action)) return true;
     for (const code of BINDINGS[action]) if (held.has(code)) return true;
     return false;
+  }
+
+  function virtualDown(action) {
+    if (!virtualHeld.has(action)) justPressed.add(action);
+    virtualHeld.add(action);
+  }
+
+  function virtualUp(action) {
+    virtualHeld.delete(action);
+  }
+
+  // A one-tick press with nothing held (e.g. "tap").
+  function pulse(action) {
+    justPressed.add(action);
+  }
+
+  function setStick(x, y) {
+    stick = { x, y };
+  }
+
+  // Movement direction. The joystick wins if it is being used.
+  function axis() {
+    if (stick.x !== 0 || stick.y !== 0) return { x: stick.x, y: stick.y };
+    let x = 0, y = 0;
+    if (down("left")) x -= 1;
+    if (down("right")) x += 1;
+    if (down("up")) y -= 1;
+    if (down("down")) y += 1;
+    const len = Math.hypot(x, y);
+    // Normalise so diagonal movement isn't faster than straight movement.
+    return len > 0 ? { x: x / len, y: y / len } : { x: 0, y: 0 };
   }
 
   function pressed(action) {
@@ -71,5 +112,5 @@ CA.Input = (function () {
     justPressed.clear();
   }
 
-  return { BINDINGS, init, down, pressed, endTick, releaseAll };
+  return { BINDINGS, init, down, pressed, endTick, releaseAll, axis, virtualDown, virtualUp, setStick, pulse };
 })();

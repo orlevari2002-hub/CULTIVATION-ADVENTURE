@@ -1,32 +1,45 @@
 // The canvas and its scaling.
 //
-// The game always thinks in a fixed LOGICAL size (W x H). The canvas is
-// scaled to fit the window, keeping the aspect ratio (letterboxed), and its
-// backing store uses the real device pixel ratio so brush strokes stay sharp.
+// Built for phones (portrait or landscape), the Claude app and Chrome.
+// The game thinks in LOGICAL units: the screen's SHORT side is always
+// SHORT_SIDE units, the long side follows the device's shape. So a phone in
+// portrait gets a tall world (480 x ~1000), a laptop a wide one (~850 x 480).
+// Scenes must read CA.Screen.W / H every frame and lay out from them.
+//
+// The backing store uses the real device pixel ratio so strokes stay sharp.
 CA.Screen = (function () {
-  const W = 1280;
-  const H = 720;
+  const SHORT_SIDE = 480;
+  const MAX_ASPECT = 2.2; // beyond this (very thin windows) we letterbox
 
+  let W = 854, H = 480;
   let canvas = null;
   let ctx = null;
   let scale = 1;   // logical units -> CSS pixels
   let dpr = 1;
   // Goes up by one on every resize. Cached layers compare against it to know
-  // when they must be redrawn at the new resolution.
+  // when they must be redrawn.
   let resizeCount = 0;
 
   function init(canvasEl) {
     canvas = canvasEl;
     ctx = canvas.getContext("2d");
     window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", resize);
     resize();
   }
 
   function resize() {
     const winW = window.innerWidth;
     const winH = window.innerHeight;
-    scale = Math.min(winW / W, winH / H);
-    dpr = window.devicePixelRatio || 1;
+    const shortPx = Math.min(winW, winH);
+    let longPx = Math.max(winW, winH);
+    longPx = Math.min(longPx, shortPx * MAX_ASPECT);
+
+    scale = shortPx / SHORT_SIDE;
+    const longUnits = Math.round(longPx / scale);
+    if (winW >= winH) { W = longUnits; H = SHORT_SIDE; }
+    else { W = SHORT_SIDE; H = longUnits; }
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
 
     const cssW = Math.floor(W * scale);
     const cssH = Math.floor(H * scale);
@@ -47,9 +60,18 @@ CA.Screen = (function () {
     ctx.clearRect(0, 0, W, H);
   }
 
+  // Page (CSS pixel) coordinates -> logical coordinates. Used by touch input.
+  function toLogical(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / scale, y: (clientY - r.top) / scale };
+  }
+
   return {
-    W, H,
-    init, resize, beginFrame,
+    SHORT_SIDE,
+    init, resize, beginFrame, toLogical,
+    get W() { return W; },
+    get H() { return H; },
+    get portrait() { return H > W; },
     get ctx() { return ctx; },
     get canvas() { return canvas; },
     get scale() { return scale; },

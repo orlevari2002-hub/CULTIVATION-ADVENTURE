@@ -5,10 +5,11 @@ The design document and build plan are in [CLAUDE.md](CLAUDE.md).
 
 ## How to play
 
-Open `index.html` in a browser (double-click it). No install, no server.
+Made for phones, the Claude app and Chrome. Open `index.html` (no install).
 
-Controls (so far): WASD / arrow keys to walk, ` (backquote) or F3 to toggle
-the debug overlay (also shows the accent colour swatches).
+- Phone: drag on the left half to move, buttons on the right to strike and dodge.
+- Keyboard: WASD / arrows to move, J to strike, Space to dodge, Enter to
+  continue. ` or F3 toggles the debug overlay.
 
 ## Credits
 

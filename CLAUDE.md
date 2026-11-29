@@ -210,7 +210,8 @@ with timing commands** (pressing a key at the right moment to boost an attack
 or block). Keep combat behind a clear interface (`startBattle(encounter) →
 result`) so that the rest of the game doesn't care which version is used.
 
-**Status:** Plan A not tested yet.
+**Status:** Plan A prototype built (step 1). Waiting for the user to play it
+on the phone and judge the feel.
 
 ---
 
@@ -264,14 +265,26 @@ result`) so that the rest of the game doesn't care which version is used.
 ### Platform
 
 - **Single-page browser game**: HTML + plain JavaScript + `<canvas>`.
+- **Target platforms: phones, the Claude app, and Chrome.** Nothing else
+  needs to be supported or tested. The main way to play is inside the Claude
+  app (the game is published there as a claude.ai Artifact), often on a
+  phone, so **mobile comes first**:
+  - Works in portrait and landscape. The screen's short side is always 480
+    logical units and the long side follows the device (`CA.Screen.W/H`
+    change on resize; scenes lay out from them every frame).
+  - **Touch controls** (`src/ui/touch.js`): a floating joystick on the left
+    half, action buttons bottom-right in ink style. Each scene chooses its
+    buttons. Keyboard (WASD, J, Space, Enter) stays for Chrome on desktop.
+  - Text is never smaller than 16 logical units (about 13 CSS px on a phone).
+  - No hover-only UI, no right-click, no scrolling or pinch-zoom.
 - **Procedural ink-wash art drawn in code** (see "Art direction" in §2).
   Canvas 2D paths, gradients, `globalAlpha` and blend modes. No sprite
   sheets, so almost no image assets.
-- **Resolution.** The game uses a fixed *logical* size (e.g. 1280×720) and
-  the canvas is scaled to fit the window, keeping the aspect ratio, at the
-  real device resolution (`devicePixelRatio`) so strokes stay smooth.
-- **Runs locally**: open `index.html` by double-clicking it. **No build step,
-  no npm, no server required.**
+- **Resolution.** Logical units (short side = 480) scaled to fill the
+  window, at the real device resolution (`devicePixelRatio`, capped at 3)
+  so strokes stay smooth.
+- **No build step, no npm, no server.** Opening `index.html` directly also
+  works, which is handy for testing.
 
 ### Why no ES modules and no `fetch()` for data
 
@@ -349,7 +362,7 @@ tools/                optional helper scripts (not needed to play)
   two helpers (e.g. `CA.Text.title(...)`, `CA.Text.body(...)`), so no scene
   picks a font by itself. Wait for fonts to load (`document.fonts.ready`)
   before drawing text to the canvas. Check in step 0b that local fonts load
-  when opened via `file://` in Chrome and Firefox.
+  when opened via `file://` in Chrome.
 - **Cached layers are drawn 1:1 on whole device pixels** (`CA.Ink.drawLayer`
   fast path): build them at `CA.Screen.pixelScale`. Scaled or sub-pixel
   `drawImage` was measured ~5–10x slower (47 ms → 10 ms per frame at 2x DPR).
@@ -368,7 +381,11 @@ not with huge flat values.
 
 - A `tests.html` page that runs plain-JS tests for the systems (cultivation
   math, breakthroughs, save migration) in the browser.
-- Before each commit: open the game, check it starts and the new feature works.
+- Before each commit: open the game, check it starts and the new feature works,
+  on a phone-sized portrait screen and on a desktop-sized one (headless
+  Chromium with Playwright, including a simple bot that plays the fight).
+- Progress reports to the user describe what changed in the game, not the
+  code. Code details belong in this file and in comments.
 
 ---
 
@@ -453,8 +470,6 @@ passes. Each addition is mainly **new data**, following the rules above.
 - Exact balance numbers (Qi rates, breakthrough chances, injury
   duration) — decided by playing, step by step.
 - Body cultivation tiers: names and count (decide in step 8).
-- Firefox check of fonts on `file://` (only Chromium was available for
-  testing in step 0b).
 
 ## 13. Progress log
 
@@ -485,3 +500,15 @@ passes. Each addition is mainly **new data**, following the rules above.
   Chromium. Accent hex values and both fonts kept as planned after seeing
   them on the paper (swatches show with the debug overlay).
   Next: step 1 (combat prototype).
+- 2026-11-29 — Platforms decided: phones, the Claude app and Chrome only
+  (Firefox dropped). Screen became adaptive (short side 480, portrait or
+  landscape), touch controls added (joystick + ink buttons). The user wants
+  progress reports about the game, not the code.
+- 2026-11-29 — **Step 1 done (combat prototype).** Arena "Ash Valley":
+  hero with walk, dodge (dash + i-frames, afterimages), strike (auto-aims at
+  the nearest enemy, can chain, dodge cancels the end). Ash Wolf: circles,
+  crouches with a red danger streak on the ground (wind-up can't be
+  interrupted), leaps, then pants (the opening to punish). 3 waves. Hit
+  feedback: hit-stop, flash, knockback, ink splashes, damage numbers,
+  screen shake when hurt. Victory/defeat screen, tap to restart. Data in
+  `data/combat.js` and `data/enemies.js`. Next: user plays it; then step 2.

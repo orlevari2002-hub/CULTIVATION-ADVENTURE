@@ -18,6 +18,13 @@ html, body {
   overflow: hidden;
   /* Letterbox colour around the canvas: a dark ink tone. */
   background: #2a2723;
+  /* Phones: no scrolling, zooming, text selection or tap flashes. */
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #game {

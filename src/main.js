@@ -2,8 +2,9 @@
 (function () {
   CA.Screen.init(document.getElementById("game"));
   CA.Input.init();
+  CA.Touch.init();
   CA.Text.load().then(function () {
-    CA.Scenes.switchTo("sandbox");
+    CA.Scenes.switchTo("combat");
     CA.Loop.start();
   });
 })();
