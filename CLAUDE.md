@@ -84,7 +84,8 @@ breakthroughs). Neither one should be enough by itself.
     at the logical resolution; a soft paper-coloured panel behind text that
     sits on busy backgrounds.
   - Fonts must have a licence that allows bundling (e.g. SIL Open Font
-    License) and are vendored in `assets/fonts/`. Fall back to system fonts
+    License) and are vendored in `assets/fonts/`. **Game text is in
+  English**, so both fonts need full Latin support (no need for Hebrew). Fall back to system fonts
     if a font fails to load.
 - **Motion.** Ink spreads and fades: hits leave splashes that dry away,
   techniques bloom like ink in water, scene transitions as ink washes.
@@ -398,8 +399,6 @@ passes. Each addition is mainly **new data**, following the rules above.
 - The exact set of secondary technique accents (2–3 colours) and their
   hex values — decide in step 0b by seeing them on the paper.
 - Which two fonts exactly (decide in step 0b).
-- Game text language (English, Hebrew, or both)? This affects the font
-  choice, since both fonts must support the language.
 - Hero's name.
 
 ## 13. Progress log
@@ -410,3 +409,4 @@ passes. Each addition is mainly **new data**, following the rules above.
 - 2026-11-29 — Decided: red = combat, gold = growth/fate, a small set of
   secondary accents for technique variety. Two fonts: brush font for
   titles/names, clean font for all reading text.
+- 2026-11-29 — Decided: all game text is in English.
