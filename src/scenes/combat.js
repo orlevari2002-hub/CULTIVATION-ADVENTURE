@@ -20,8 +20,9 @@ CA.Scenes.register("combat", (function () {
   function start() {
     ensureLayout();
     // An injured hero fights weaker (Shattered Breath, CLAUDE.md §7).
+    // Cultivation makes the hero stronger in fights.
     const inj = CA.Injury.active(CA.state.hero, Date.now());
-    const m = inj ? inj.combatMult : 1;
+    const m = (inj ? inj.combatMult : 1) * CA.Cultivation.combatPower(CA.state.hero);
     battle = CA.Combat.create(ENCOUNTER, layout.bounds, "run" + runs++, { hp: m, dmg: m });
     fallen = null;
     view = CA.CombatView.create();
@@ -63,6 +64,12 @@ CA.Scenes.register("combat", (function () {
         tech1: CA.Input.pressed("tech1"),
         tech2: CA.Input.pressed("tech2"),
       }, dt);
+      // Loot goes into the inventory the moment it drops: nothing is lost.
+      if (battle.newLoot.length) {
+        for (const l of battle.newLoot) CA.Inventory.add(l.item, l.n);
+        battle.newLoot.length = 0;
+        CA.Save.request();
+      }
       view.consume(battle);
       view.update(dt, battle);
 

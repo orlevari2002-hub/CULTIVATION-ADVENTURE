@@ -24,6 +24,8 @@ CA.Input = (function () {
     debug:  ["Backquote", "F3"],
     breakthrough: ["KeyB"],
     venture: ["KeyE"],
+    item1:  ["Digit1"],
+    item2:  ["Digit2"],
     tap:    [],  // any touch on the screen (set by CA.Touch)
   };
 

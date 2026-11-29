@@ -43,7 +43,12 @@ CA.Cultivation = (function () {
 
   function chance(hero) {
     const base = isLastStage(hero) ? R().majorChance : R().minorChance;
-    return Math.min(R().maxChance, base + hero.fails * R().failBonus);
+    return Math.min(R().maxChance, base + hero.fails * R().failBonus + (hero.prepBonus || 0));
+  }
+
+  // How strong the hero is in a fight, from cultivation alone.
+  function combatPower(hero) {
+    return Math.pow(R().combatPerRealm, hero.realm) * Math.pow(R().combatPerStage, hero.stage);
   }
 
   function canAttempt(hero, now) {
@@ -73,6 +78,7 @@ CA.Cultivation = (function () {
     if (roll < p) {
       hero.qi = 0;
       hero.fails = 0;
+      hero.prepBonus = 0;
       if (major) { hero.realm += 1; hero.stage = 0; } else { hero.stage += 1; }
       return { ok: true, major, chance: p, realmName: realm(hero).name, stageName: R().stages[hero.stage], fromName };
     }
@@ -80,6 +86,7 @@ CA.Cultivation = (function () {
     const lost = Math.round(cap(hero) * f.qiLoss);
     hero.qi = Math.max(0, hero.qi - lost);
     hero.fails += 1;
+    hero.prepBonus = 0; // the cores were spent either way
     hero.backlashUntil = now + (major ? f.backlashMajor : f.backlash) * 1000;
     return { ok: false, major, chance: p, lost, backlash: major ? f.backlashMajor : f.backlash };
   }
@@ -100,8 +107,10 @@ CA.Cultivation = (function () {
       hasNext: hasNext(hero),
       backlash: backlashLeft(hero, now),
       injury: CA.Injury.active(hero, now),
+      prepBonus: hero.prepBonus || 0,
+      power: combatPower(hero),
     };
   }
 
-  return { tick, addSeconds, attempt, status, cap, chance, rate };
+  return { tick, addSeconds, attempt, status, cap, chance, rate, combatPower };
 })();

@@ -22,6 +22,7 @@ CA.Data.enemies = {
     },
     staggerTime: 0.18,
     qiOnHit: 6,
+    drops: [{ item: "beast_core", chance: 0.4, min: 1, max: 1 }],
     look: { type: "wolf", size: 0.95 },
   },
 
@@ -45,6 +46,7 @@ CA.Data.enemies = {
     },
     staggerTime: 0.12,
     qiOnHit: 5,
+    drops: [{ item: "beast_core", chance: 1, min: 1, max: 2 }],
     look: { type: "boar", size: 1 },
   },
 
@@ -67,6 +69,7 @@ CA.Data.enemies = {
     },
     staggerTime: 0.25,
     qiOnHit: 7,
+    drops: [{ item: "spirit_stone", chance: 0.35, min: 1, max: 1 }],
     look: { type: "figure", size: 0.7, tone: 0.3, hat: true },
   },
 };
@@ -75,6 +78,7 @@ CA.Data.enemies = {
 CA.Data.encounters = {
   ash_valley: {
     name: "Ash Valley",
+    reward: { spirit_stone: 1 },   // for clearing every wave
     waves: [
       ["ash_wolf"],
       ["ash_wolf", "ash_wolf"],

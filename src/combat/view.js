@@ -62,6 +62,12 @@ CA.CombatView = (function () {
             shake = 0.25;
             break;
           case "evade": add({ type: "number", x: ev.x, y: ev.y - 66, text: "evaded", color: CA.Ink.tone(0.3), life: 0.6, small: true }); break;
+          case "loot": {
+            const rare = CA.Data.items[ev.item].rare;
+            add({ type: "number", x: ev.x, y: ev.y - 80, text: "+" + ev.n + " " + CA.Inventory.name(ev.item, ev.n),
+              color: rare ? CA.Ink.accent("gold") : CA.Ink.tone(0.15), life: 1.4, small: true });
+            break;
+          }
           case "spawn": add({ type: "bloom", x: ev.x, y: ev.y, life: 0.55 }); break;
         }
       }
@@ -336,6 +342,11 @@ CA.CombatView = (function () {
           L.W / 2, L.H * 0.45 + 34, { size: 16, align: "center", color: CA.Ink.accent("red") });
         CA.Text.body(ctx, "weaker in fights, slower Qi, no breakthroughs. Meditating heals faster.",
           L.W / 2, L.H * 0.45 + 56, { size: 16, align: "center", alpha: 0.85 });
+      }
+      const got = Object.keys(b.loot);
+      if (got.length) {
+        const text = "Gathered: " + got.map((id) => b.loot[id] + " " + CA.Inventory.name(id, b.loot[id])).join(", ");
+        CA.Text.body(ctx, text, L.W / 2, L.H * 0.45 - 62, { size: 18, align: "center", weight: 600 });
       }
       if (b.resultTime > 0.8) {
         const hint = CA.Touch.enabled ? "Tap to " : "Press Enter to ";

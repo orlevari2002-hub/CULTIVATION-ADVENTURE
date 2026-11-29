@@ -32,13 +32,18 @@ CA.Scenes.register("meditation", (function () {
       const by = H - 16 - 29;
       L.breakBtn = { x: W / 2 - bw / 2 - 6, y: by, w: bw, h: 58 };
       L.ventureBtn = { x: W / 2 + bw / 2 + 6, y: by, w: bw, h: 58 };
-      L.infoY = by - 29 - 44;
+      const iy = by - 29 - 8 - 25;
+      L.coreBtn = { x: L.breakBtn.x, y: iy, w: bw, h: 50 };
+      L.stoneBtn = { x: L.ventureBtn.x, y: iy, w: bw, h: 50 };
+      L.infoY = iy - 25 - 44;
       L.cx = W / 2;
       areaW = W;
     } else {
       const colX = W - 130;
-      L.breakBtn = { x: colX, y: H / 2 - 37, w: 210, h: 58 };
-      L.ventureBtn = { x: colX, y: H / 2 + 37, w: 210, h: 58 };
+      L.coreBtn = { x: colX, y: H / 2 - 105, w: 210, h: 50 };
+      L.stoneBtn = { x: colX, y: H / 2 - 45, w: 210, h: 50 };
+      L.breakBtn = { x: colX, y: H / 2 + 25, w: 210, h: 58 };
+      L.ventureBtn = { x: colX, y: H / 2 + 95, w: 210, h: 58 };
       L.infoY = H - 52;
       L.cx = (W - 260) / 2 + 10;
       areaW = W - 260;
@@ -118,8 +123,8 @@ CA.Scenes.register("meditation", (function () {
     return { cycle, value, inWindow: fromPeak <= B.window };
   }
 
-  function say(text, color) {
-    feedback = { text, color: color || CA.Ink.tone(0.3), t: 0 };
+  function say(text, color, life) {
+    feedback = { text, color: color || CA.Ink.tone(0.3), t: 0, life: life || 1.4 };
   }
 
   function burstMotes(L, n, speed) {
@@ -207,7 +212,8 @@ CA.Scenes.register("meditation", (function () {
       }
       const gold = st.full && st.hasNext;
       CA.Ink.stroke(ctx, pts, {
-        width: phase === "attempt" ? 12 + phaseT * 6 : 11,
+        // Thinner while short, so the first sliver reads as a brush line.
+        width: (phase === "attempt" ? 12 + phaseT * 6 : 11) * Math.min(1, 0.45 + fill * 2.5),
         color: gold ? CA.Ink.accent("gold") : CA.Ink.PALETTE.ink,
         seed: "enso", taperStart: 0.04, taperEnd: 0.25, pressure: 0.3, dry: 0.5, smooth: false,
       });
@@ -273,7 +279,7 @@ CA.Scenes.register("meditation", (function () {
     }
     if (feedback) {
       CA.Text.body(ctx, feedback.text, L.cx, L.cy - L.ringR - 18 - feedback.t * 10,
-        { size: 18, align: "center", color: feedback.color, alpha: Math.max(0, 1 - feedback.t / 1.4), weight: 600 });
+        { size: 18, align: "center", color: feedback.color, alpha: Math.max(0, 1 - feedback.t / feedback.life), weight: 600 });
     }
   }
 
@@ -291,7 +297,28 @@ CA.Scenes.register("meditation", (function () {
     const ven = Object.assign({}, L.ventureBtn, {
       label: "Venture Out", sub: "Ash Valley" + (keys ? "  ·  E" : ""), disabled: phase !== "idle",
     });
-    return { brk, ven };
+
+    // Things brought back from adventure.
+    const hero = CA.state.hero, now = Date.now();
+    const cores = CA.Inventory.count("beast_core");
+    const coreUse = CA.Data.items.beast_core.use;
+    let coreSub;
+    if ((hero.prepBonus || 0) >= coreUse.maxBonus - 1e-9) coreSub = "breakthrough +" + Math.round(coreUse.maxBonus * 100) + "% (most)";
+    else if (cores === 0) coreSub = "dropped by beasts";
+    else coreSub = "+" + Math.round(coreUse.breakthroughBonus * 100) + "% next breakthrough";
+    if (st.prepBonus > 0 && cores > 0 && (hero.prepBonus || 0) < coreUse.maxBonus - 1e-9) coreSub = "now +" + Math.round(st.prepBonus * 100) + "%, use for +" + Math.round(coreUse.breakthroughBonus * 100) + "%";
+    const core = Object.assign({}, L.coreBtn, {
+      label: "Beast Core ×" + cores, sub: coreSub + (keys ? "  ·  1" : ""),
+      disabled: !CA.Inventory.canUseCore(hero) || phase !== "idle",
+    });
+    const stones = CA.Inventory.count("spirit_stone");
+    const stone = Object.assign({}, L.stoneBtn, {
+      label: "Spirit Stone ×" + stones, accent: "gold",
+      sub: (stones === 0 ? "rare, from cultivators" : st.full ? "the circle is full" :
+        "+" + CA.Data.items.spirit_stone.use.qiMinutes + " min of Qi") + (keys ? "  ·  2" : ""),
+      disabled: !CA.Inventory.canUseStone(hero, now) || phase !== "idle",
+    });
+    return { brk, ven, core, stone };
   }
 
   function drawResult(ctx, L) {
@@ -341,9 +368,9 @@ CA.Scenes.register("meditation", (function () {
       phaseT += dt;
       const L = layout();
       const st = CA.Cultivation.status(CA.state.hero, Date.now());
-      const { brk, ven } = buttons(L, st);
+      const { brk, ven, core, stone } = buttons(L, st);
 
-      if (feedback) { feedback.t += dt; if (feedback.t > 1.4) feedback = null; }
+      if (feedback) { feedback.t += dt; if (feedback.t > feedback.life) feedback = null; }
       if (notice) { notice.t += dt; if (notice.t > notice.life) notice = null; }
       // Sitting in meditation mends the body faster.
       CA.Injury.heal(CA.state.hero, dt, Date.now());
@@ -362,7 +389,18 @@ CA.Scenes.register("meditation", (function () {
           phase = "attempt"; phaseT = 0;
         } else if (CA.UI.pressed(ven) || CA.Input.pressed("venture")) {
           CA.Scenes.switchTo("combat");
-        } else if ((CA.Input.pressed("tap") && !CA.UI.onAny([brk, ven])) || CA.Input.pressed("dodge")) {
+        } else if ((CA.UI.pressed(core) || CA.Input.pressed("item1")) && CA.Inventory.useCore(CA.state.hero)) {
+          say("The core's wild Qi steadies you: +" + Math.round(CA.state.hero.prepBonus * 100) + "% next breakthrough", CA.Ink.tone(0.15), 2.4);
+          burstMotes(L, 10, 2);
+          CA.Save.request();
+        } else if (CA.UI.pressed(stone) || CA.Input.pressed("item2")) {
+          const got = CA.Inventory.useStone(CA.state.hero, Date.now());
+          if (got > 0) {
+            say("The stone dissolves into you: +" + CA.Format.num(got) + " Qi", CA.Ink.accent("gold"), 2.4);
+            burstMotes(L, 24, 2.5);
+            CA.Save.request();
+          }
+        } else if ((CA.Input.pressed("tap") && !CA.UI.onAny([brk, ven, core, stone])) || CA.Input.pressed("dodge")) {
           breathe(L);
         }
       } else if (phase === "attempt") {
@@ -396,9 +434,11 @@ CA.Scenes.register("meditation", (function () {
       drawBlooms(ctx);
 
       drawInfo(ctx, L, st);
-      const { brk, ven } = buttons(L, st);
+      const { brk, ven, core, stone } = buttons(L, st);
       CA.UI.button(ctx, brk);
       CA.UI.button(ctx, ven);
+      CA.UI.button(ctx, core);
+      CA.UI.button(ctx, stone);
       if (phase === "result") drawResult(ctx, L);
 
       CA.Debug.line("realm " + hero.realm + " stage " + hero.stage + " qi " + hero.qi.toFixed(1) + " fails " + hero.fails);

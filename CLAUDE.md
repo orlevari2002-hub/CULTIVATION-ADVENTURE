@@ -574,3 +574,16 @@ passes. Each addition is mainly **new data**, following the rules above.
   damage ×0.8/0.7/0.6; no breakthroughs; heals 3× faster while meditating).
   The fall screen explains it. Note: offline Qi stops at the stage cap, so
   long absences in early realms are partly wasted (by design for now).
+- 2026-11-29 — **Step 5 done: the core loop is closed (Minimum Playable
+  Version).** Meditate → Venture Out → fight → loot → use it → meditate.
+  `data/items.js` + `src/systems/inventory.js` (`CA.state.inventory`):
+  **Beast Cores** (wolves 40%, boars 1-2) add +5% to the next breakthrough,
+  up to +30%, spent on the attempt either way (`hero.prepBonus`);
+  **Spirit Stones** (rare, gold; rogue disciples 35%, +1 for clearing Ash
+  Valley) give 10 minutes of Qi at once. Loot goes into the inventory the
+  moment it drops (nothing lost if you fall); floating "+1 Beast Core" text
+  and a "Gathered:" line on the end screen. Meditation has two item buttons
+  (keys 1 / 2). Cultivation now makes the hero stronger in fights: HP and
+  damage ×1.08 per sub-stage, ×1.6 per realm (`data/realms.js`).
+  Known gap: there is only one area, so it gets easy as you grow; harder
+  regions come with the exploration map (step 10) or earlier if needed.

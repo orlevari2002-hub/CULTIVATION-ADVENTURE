@@ -16,7 +16,9 @@ CA.State = (function () {
         fails: 0,             // failed attempts at the current breakthrough
         backlashUntil: 0,     // time (ms) when breakthrough backlash ends
         injury: null,         // { stacks, until } after falling in a fight
+        prepBonus: 0,         // extra breakthrough chance from Beast Cores
       },
+      inventory: {},          // item id -> count
     };
   }
 

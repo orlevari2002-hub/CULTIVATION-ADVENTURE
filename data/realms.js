@@ -8,6 +8,11 @@ CA.Data.realms = {
   stages: ["Early", "Middle", "Late", "Peak"],
   stageGrowth: 1.45,
 
+  // The hero's HP and damage in fights grow with cultivation:
+  // x combatPerStage for each sub-stage, x combatPerRealm for each realm.
+  combatPerStage: 1.08,
+  combatPerRealm: 1.6,
+
   // Breakthrough odds. A minor breakthrough moves to the next sub-stage;
   // a major one (from Peak) enters the next realm.
   minorChance: 0.85,

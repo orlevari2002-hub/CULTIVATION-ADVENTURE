@@ -27,6 +27,8 @@ CA.Combat = (function () {
       nextId: 1,
       enemies: [],
       projectiles: [],
+      loot: {},
+      newLoot: [],
       hero: {
         x: (bounds.x0 + bounds.x1) / 2,
         y: bounds.y0 + (bounds.y1 - bounds.y0) * 0.7,
@@ -252,6 +254,22 @@ CA.Combat = (function () {
     if (e.hp <= 0) {
       e.dead = true;
       b.events.push({ type: "kill", x: e.x, y: e.y, dir });
+      dropLoot(b, e);
+    }
+  }
+
+  // Loot goes into b.loot (what this fight gave) and b.newLoot (not yet
+  // handed to the inventory: the scene drains it, so nothing is lost even
+  // if the hero falls later).
+  function gainLoot(b, item, n, x, y) {
+    b.loot[item] = (b.loot[item] || 0) + n;
+    b.newLoot.push({ item, n });
+    b.events.push({ type: "loot", item, n, x, y });
+  }
+
+  function dropLoot(b, e) {
+    for (const d of e.def.drops || []) {
+      if (b.rng.next() < d.chance) gainLoot(b, d.item, b.rng.int(d.min, d.max), e.x, e.y);
     }
   }
 
@@ -451,6 +469,7 @@ CA.Combat = (function () {
       } else if (b.waveIndex >= 0) {
         b.result = "victory";
         b.events.push({ type: "victory" });
+        for (const item in b.enc.reward || {}) gainLoot(b, item, b.enc.reward[item], b.hero.x, b.hero.y);
       }
     }
 
