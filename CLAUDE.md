@@ -21,6 +21,10 @@ Idle gives steady, slow growth. Adventure gives big jumps and the things that
 idle alone can never give (inheritances, techniques, materials for
 breakthroughs). Neither one should be enough by itself.
 
+**The goal: become as strong as possible.** The game has no real ending.
+It grows with new content over time, and there is always a next step of
+power to reach.
+
 ---
 
 ## 2. World and tone
@@ -66,8 +70,11 @@ breakthroughs). Neither one should be enough by itself.
   - **Gold: growth and fate.** Breakthroughs, inheritances, rare items, key
     story moments.
   - **Some variety in combat techniques is allowed.** A technique may use a
-    secondary accent from a **small fixed set** (for example deep indigo,
-    jade green, pale azure), chosen in its data. Red stays the default.
+    secondary accent from a **small fixed set**: deep indigo, jade green
+    and pale azure, chosen in its data. Red stays the default.
+  - Starting hex values (to be tuned on the paper in step 0b): vermilion
+    `#C23B22`, gold `#C9A227`, indigo `#2F3B6B`, jade `#3D8B6A`,
+    azure `#7FA6C6`.
     Rules: one accent per technique, never more than two accent colours on
     screen in normal combat, and gold is never used for ordinary attacks.
 - **UI** looks like part of the painting: brush-stroke bars, scroll-like
@@ -76,9 +83,13 @@ breakthroughs). Neither one should be enough by itself.
   - **Brush font** for titles, chapter names, technique names when they are
     cast, realm names at a breakthrough, and the names of important
     characters: big text, few words, read in a glance.
+    Choice: **Kaushan Script** (SIL OFL), a brush-painted Latin font.
   - **Clean, very readable font** for everything you actually *read*:
     dialogue, descriptions, menus, numbers, tooltips. It should still fit the
     mood (e.g. a calm serif), but readability comes first.
+    Choice: **EB Garamond** (SIL OFL), a classic, calm serif.
+  - If either one doesn't look right on the ink paper in step 0b, swap it
+    for another OFL font and update this file.
   - Readability rules: body text never in the brush font; dark ink text on
     light paper (or the reverse) with strong contrast; a minimum text size
     at the logical resolution; a soft paper-coloured panel behind text that
@@ -94,6 +105,8 @@ breakthroughs). Neither one should be enough by itself.
 
 ## 3. The hero
 
+- **The player names the hero** at the start of a new game (a default name
+  is offered). Story text uses a `{hero}` token, never a fixed name.
 - An **orphan** with **damaged meridians**. Society labels him "no talent".
 - Everyone expects him to stay weak. Normal cultivation (absorbing Qi into
   meridians) works badly for him: lower Qi gain, a lower Qi cap, more risk
@@ -134,13 +147,28 @@ Each source is its own module with its own data file (see §9).
 
 ### Realms
 
-Our own names (placeholders, to change later). Each realm has a few
-sub-stages (e.g. early / middle / late / peak).
+**9 major realms**, each with **4 sub-stages**: Early, Middle, Late, Peak
+(36 steps in all). Our own names, not taken from any existing work.
+A breakthrough between sub-stages is a small risk; a breakthrough into a
+new major realm is a big event with a much higher risk (and gold accent).
 
-1. Mortal Body
-2. Qi Gathering
-3. Foundation
-4. (more later — the list is open-ended and data-driven)
+| # | Realm | Idea |
+|---|---|---|
+| 1 | **Mortal Dust** | An ordinary human. The hero starts here. |
+| 2 | **Kindled Breath** | The first spark of Qi is felt and held. |
+| 3 | **River Vein** | Qi flows through the meridians like a river. |
+| 4 | **Stone Foundation** | Qi hardens into a solid base. Long life begins. |
+| 5 | **Inner Sun** | A burning core of Qi forms inside the body. |
+| 6 | **Severed Shadow** | The spirit can leave the body for a short time. |
+| 7 | **Mountain Sovereign** | Qi shapes the land around the cultivator. |
+| 8 | **Heaven's Edge** | Touching the laws of heaven itself. |
+| 9 | **Unbroken Sky** | The highest realm anyone in this world knows of. |
+
+**Endless growth.** Realms are data, so new realms *beyond* Unbroken Sky
+can be added later as the story reveals that the sky is not the limit.
+On top of that, the other power sources (body cultivation, technique
+mastery, item upgrades) have **no hard cap**, so there is always something
+to improve. Numbers will get big: see "Big numbers" in §9.
 
 ---
 
@@ -190,8 +218,24 @@ result`) so that the rest of the game doesn't care which version is used.
 
 - On death the player **returns to the last save point** (a meditation spot,
   a sect room, a cave entrance).
-- What is lost: progress since that save point (loot picked up on the way,
-  map position). What is kept: decided later, write it here when decided.
+- **Nothing is ever lost.** No items, no loot picked up on the way, no Qi,
+  no realm or sub-stage, no techniques, no story progress. The only thing
+  that resets is the hero's position on the map.
+- **The penalty is a temporary injury: "Shattered Breath".** The hero wakes
+  up hurt, and for a while he is weaker:
+  - Lower Qi gain (e.g. −50%), also during offline time.
+  - Lower combat stats (e.g. −20% damage and max HP).
+  - **No breakthrough attempts** while injured. (This is the part that
+    really hurts, and it fits the theme: you can't push higher while broken.)
+  - It lasts a real-time duration (e.g. 10 minutes at first) that grows a
+    little with the realm. The timer runs offline too.
+  - **Dying again while injured stacks it** (longer duration, stronger
+    debuff, up to 3 stacks), so careless repeated deaths cost more.
+  - It can be **healed early**: by meditating actively (the timer runs
+    faster), or with a healing pill / a sect healer.
+- The enemies of the area where the hero died are reset; a boss is back to
+  full HP.
+- All numbers are in data (`data/rules.js`), so the penalty can be tuned.
 - Idle Qi gained offline is applied at load time, with a cap (e.g. max 12
   hours) so that leaving the game closed is not better than playing.
 - Save format: one JSON object in `localStorage`, with a `version` field and
@@ -209,6 +253,9 @@ result`) so that the rest of the game doesn't care which version is used.
   new mechanic).
 - Always keep the game **playable** after each step. Small steps, each one
   committed.
+- **No real ending.** The aim is to keep getting stronger. No system may
+  have a hard level cap in code; caps, if any, live in data and can be
+  raised later.
 
 ---
 
@@ -306,6 +353,14 @@ tools/                optional helper scripts (not needed to play)
 - **Performance target:** 60 FPS on an ordinary laptop. If a brush effect is
   too slow, cache it or simplify it — feel in combat beats pretty strokes.
 
+### Big numbers
+
+Because growth is endless, stats and Qi will grow very large. Use plain JS
+numbers (they go up to about 1e308, enough for a long time), and always
+show them through one formatting helper (`CA.Format.num`: 1,234 → 12.3K →
+4.56M → ... → scientific notation). Balance with multipliers per realm,
+not with huge flat values.
+
 ### Testing
 
 - A `tests.html` page that runs plain-JS tests for the systems (cultivation
@@ -392,14 +447,10 @@ passes. Each addition is mainly **new data**, following the rules above.
 
 ## 12. Open questions
 
-- What exactly is kept/lost on death?
-- Final realm names and how many realms.
-- Rough length of a play session we're aiming for (idle check-ins vs long
-  sessions).
-- The exact set of secondary technique accents (2–3 colours) and their
-  hex values — decide in step 0b by seeing them on the paper.
-- Which two fonts exactly (decide in step 0b).
-- Hero's name.
+- Exact balance numbers (Qi rates, breakthrough chances, injury
+  duration) — decided by playing, step by step.
+- Body cultivation tiers: names and count (decide in step 8).
+- Fine-tuning the accent hex values and the two fonts on screen (step 0b).
 
 ## 13. Progress log
 
@@ -410,3 +461,7 @@ passes. Each addition is mainly **new data**, following the rules above.
   secondary accents for technique variety. Two fonts: brush font for
   titles/names, clean font for all reading text.
 - 2026-11-29 — Decided: all game text is in English.
+- 2026-11-29 — Decided: nothing is lost on death, the penalty is the
+  "Shattered Breath" injury. 9 realms × 4 sub-stages, open for more. The
+  game is endless, the goal is to become as strong as possible. The player
+  names the hero. Fonts: Kaushan Script (brush) + EB Garamond (reading).
