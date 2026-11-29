@@ -12,6 +12,11 @@
   font-display: block;
 }
 
+html {
+  /* Any safe-area padding on the page stays inside the screen. */
+  box-sizing: border-box;
+}
+
 html, body {
   margin: 0;
   height: 100%;
@@ -25,6 +30,13 @@ html, body {
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+#stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 #game {

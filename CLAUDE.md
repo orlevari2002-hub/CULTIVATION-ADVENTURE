@@ -285,6 +285,12 @@ on the phone and judge the feel.
   so strokes stay smooth.
 - **No build step, no npm, no server.** Opening `index.html` directly also
   works, which is handy for testing.
+- **Publishing to the Claude app:** the Artifact viewer only runs inline
+  scripts (fonts may come from Google Fonts), so `tools/build_artifact.py`
+  bundles everything into `dist/cultivation-adventure.html` (git-ignored),
+  which is published as the Artifact. Rebuild and republish after each step.
+  The game fills `#stage`, not the window, so the app's safe-area padding is
+  respected. The canvas is capped at ~4.5M pixels.
 
 ### Why no ES modules and no `fetch()` for data
 

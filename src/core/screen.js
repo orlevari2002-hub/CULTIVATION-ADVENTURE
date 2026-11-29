@@ -20,17 +20,24 @@ CA.Screen = (function () {
   // when they must be redrawn.
   let resizeCount = 0;
 
+  let stage = null; // the element the game fills (its parent)
+
   function init(canvasEl) {
     canvas = canvasEl;
+    stage = canvas.parentElement;
     ctx = canvas.getContext("2d");
     window.addEventListener("resize", resize);
     window.addEventListener("orientationchange", resize);
+    // The stage can change size without a window resize (e.g. a side panel).
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
     resize();
   }
 
   function resize() {
-    const winW = window.innerWidth;
-    const winH = window.innerHeight;
+    // Fill the stage, not the window: inside the Claude app the page is
+    // padded away from the phone's status bar and home indicator.
+    const winW = stage.clientWidth || window.innerWidth;
+    const winH = stage.clientHeight || window.innerHeight;
     const shortPx = Math.min(winW, winH);
     let longPx = Math.max(winW, winH);
     longPx = Math.min(longPx, shortPx * MAX_ASPECT);
@@ -43,6 +50,9 @@ CA.Screen = (function () {
 
     const cssW = Math.floor(W * scale);
     const cssH = Math.floor(H * scale);
+    // Cap the canvas at ~4.5 million pixels: past that, big tablets and
+    // high-DPR phones slow down a lot for no visible gain in ink art.
+    dpr = Math.max(1, Math.min(dpr, Math.sqrt(4.5e6 / (cssW * cssH))));
     canvas.style.width = cssW + "px";
     canvas.style.height = cssH + "px";
     canvas.style.left = Math.floor((winW - cssW) / 2) + "px";
