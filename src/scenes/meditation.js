@@ -308,7 +308,7 @@ CA.Scenes.register("meditation", (function () {
       label: "Break Through", sub, accent: "gold", disabled: !st.canAttempt || phase !== "idle",
     });
     const ven = Object.assign({}, L.ventureBtn, {
-      label: "Venture Out", sub: "Ash Valley" + (keys ? "  ·  E" : ""), disabled: phase !== "idle",
+      label: "Venture Out", sub: "choose a region" + (keys ? "  ·  E" : ""), disabled: phase !== "idle",
     });
 
     // Things brought back from adventure.
@@ -404,7 +404,7 @@ CA.Scenes.register("meditation", (function () {
         if (CA.UI.pressed(brk) || (keyBreak && st.canAttempt)) {
           phase = "attempt"; phaseT = 0;
         } else if (CA.UI.pressed(ven) || CA.Input.pressed("venture")) {
-          CA.Scenes.switchTo("combat");
+          CA.Scenes.switchTo("map");
         } else if (CA.UI.pressed(tech) || CA.Input.pressed("techniques")) {
           CA.Scenes.switchTo("techniques");
         } else if (CA.UI.pressed(gear) || CA.Input.pressed("gear")) {

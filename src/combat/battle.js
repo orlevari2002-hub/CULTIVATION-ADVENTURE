@@ -11,14 +11,18 @@ CA.Combat = (function () {
 
   // mods: { hp, dmg } multipliers from outside the fight (e.g. an injury).
   function create(encounterId, bounds, seed, mods) {
-    const enc = CA.Data.encounters[encounterId];
+    // An encounter id, or an encounter object (e.g. one room of a region:
+    // { name, waves, room: true, scrollPool }).
+    const enc = typeof encounterId === "string" ? CA.Data.encounters[encounterId] : encounterId;
     const hd = CA.Data.combat.hero;
     // techniques: the two equipped ids; techMult: mastery damage per slot;
     // known: technique ids already learned (so scrolls drop new ones).
     // strike / reach: basic strike damage and range; combatQi / qiRegen:
     // the Qi pool in fights; owned: gear ids already owned (for drops).
     const m = Object.assign({ hp: 1, dmg: 1, techniques: hd.techniques, techMult: [1, 1], known: [], realm: 0,
-      strike: 1, reach: 1, combatQi: 0, qiRegen: 1, owned: [], guard: 1 }, mods);
+      strike: 1, reach: 1, combatQi: 0, qiRegen: 1, owned: [], guard: 1,
+      // From the region: enemy HP and damage, and how much loot drops.
+      enemyHp: 1, enemyDmg: 1, lootMult: 1 }, mods);
     return {
       enc, bounds, mods: m,
       rng: CA.Rng.create(seed || encounterId),
@@ -287,7 +291,7 @@ CA.Combat = (function () {
       } while (len(x - h.x, y - h.y) < 170 && tries < 40);
       const e = {
         id: b.nextId++, type, def, x, y, r: def.radius,
-        hp: def.hp, maxHp: def.hp,
+        hp: def.hp * b.mods.enemyHp, maxHp: def.hp * b.mods.enemyHp,
         kx: 0, ky: 0, state: "spawn", stateTime: 0,
         attackCd: b.rng.range(def.attack.cooldown[0], def.attack.cooldown[1]),
         dir: norm(h.x - x, h.y - y), strafe: b.rng.next() < 0.5 ? 1 : -1,
@@ -322,6 +326,7 @@ CA.Combat = (function () {
   // handed to the inventory: the scene drains it, so nothing is lost even
   // if the hero falls later).
   function gainLoot(b, item, n, x, y) {
+    n = Math.max(1, Math.round(n * b.mods.lootMult));
     b.loot[item] = (b.loot[item] || 0) + n;
     b.newLoot.push({ item, n });
     b.events.push({ type: "loot", item, n, x, y });
@@ -369,6 +374,16 @@ CA.Combat = (function () {
     }
   }
 
+  // A loot table that isn't an enemy's (a chest, a reward):
+  // { items: [{ item, chance, min, max }], scroll: chance, gear: { chance, pool } }
+  function grant(b, table, x, y) {
+    for (const d of table.items || []) {
+      if (b.rng.next() < (d.chance === undefined ? 1 : d.chance)) gainLoot(b, d.item, b.rng.int(d.min || 1, d.max || 1), x, y);
+    }
+    if (table.scroll && b.rng.next() < table.scroll) dropScroll(b, x, y);
+    if (table.gear && b.rng.next() < table.gear.chance) dropGear(b, table.gear.pool, x, y);
+  }
+
   // "lunger": approach, crouch (telegraph), leap in a line, recover.
   function updateLunger(b, e, dt) {
     const h = b.hero, at = e.def.attack;
@@ -402,7 +417,7 @@ CA.Combat = (function () {
         vx = e.dir.x * at.lungeSpeed; vy = e.dir.y * at.lungeSpeed;
         if (!e.lungeHit && d < e.r + h.r + 6) {
           e.lungeHit = true;
-          damageHero(b, at.damage, e.dir, e);
+          damageHero(b, at.damage * b.mods.enemyDmg, e.dir, e);
         }
         if (e.stateTime >= at.lungeTime) { e.state = "recover"; e.stateTime = 0; }
         break;
@@ -449,7 +464,7 @@ CA.Combat = (function () {
           const p = at.projectile;
           b.projectiles.push({
             owner: "enemy", x: e.x + e.dir.x * 14, y: e.y + e.dir.y * 14 - 30,
-            vx: e.dir.x * p.speed, vy: e.dir.y * p.speed, r: p.radius, damage: p.damage,
+            vx: e.dir.x * p.speed, vy: e.dir.y * p.speed, r: p.radius, damage: p.damage * b.mods.enemyDmg,
             travelled: 0, range: p.range, pierce: false, groundOffset: 30,
           });
           b.events.push({ type: "throw", x: e.x, y: e.y });
@@ -562,6 +577,12 @@ CA.Combat = (function () {
       if (b.waveIndex + 1 < b.enc.waves.length) {
         b.wavePause -= dt;
         if (b.wavePause <= 0) { spawnWave(b); b.wavePause = 1.4; }
+      } else if (b.enc.room) {
+        // A room of a region: no victory screen, the path just opens.
+        if (!b.cleared) {
+          b.cleared = true;
+          if (b.enc.waves.length) b.events.push({ type: "cleared" }); // not for empty rooms
+        }
       } else if (b.waveIndex >= 0) {
         b.result = "victory";
         b.events.push({ type: "victory" });
@@ -587,5 +608,5 @@ CA.Combat = (function () {
     }
   }
 
-  return { create, update };
+  return { create, update, grant };
 })();

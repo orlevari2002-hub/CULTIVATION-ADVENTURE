@@ -17,7 +17,18 @@ CA.CombatView = (function () {
     let ghostTimer = 0;
     let banner = null; // technique name shown when cast
 
-    function add(e) { e.t = 0; effects.push(e); }
+    function add(e) {
+      e.t = 0;
+      // Several messages at once in the same spot (a chest, a big kill):
+      // stack them instead of printing them on top of each other.
+      if (e.type === "number") {
+        // Move up until no recent message sits on the same line.
+        const clash = () => effects.some((f) => f.type === "number" && f.t < 1 &&
+          Math.abs(f.x - e.x) < 110 && Math.abs((f.y - f.t / f.life * 26) - e.y) < 20);
+        for (let i = 0; i < 8 && clash(); i++) e.y -= 22;
+      }
+      effects.push(e);
+    }
 
     function splash(x, y, dir, color, count, seed) {
       const rng = CA.Rng.create(seed);
@@ -68,6 +79,12 @@ CA.CombatView = (function () {
           case "body":
             add({ type: "number", x: ev.x, y: ev.y - 110, text: "Body tempered: " + ev.text,
               color: CA.Ink.tone(0.1), life: 2.6, small: true });
+            break;
+          case "cleared":
+            add({ type: "number", x: b.hero.x, y: b.hero.y - 90, text: "The way opens", color: CA.Ink.tone(0.2), life: 1.6, small: true });
+            break;
+          case "chest":
+            add({ type: "puff", x: ev.x, y: ev.y - 12, color: CA.Ink.accent("gold"), life: 0.6, seed: id });
             break;
           case "gear":
             add({ type: "number", x: ev.x, y: ev.y - 96, text: "Found: " + CA.Data.gear.items[ev.id].name,
@@ -348,9 +365,11 @@ CA.CombatView = (function () {
         });
       }
 
-      const waves = b.enc.waves.length;
-      const wave = Math.max(1, b.waveIndex + 1);
-      CA.Text.body(ctx, b.enc.name + "  ·  wave " + wave + " / " + waves, L.W - 18, y + 4, { size: 16, align: "right", alpha: 0.75 });
+      if (!b.enc.room) {
+        const waves = b.enc.waves.length;
+        const wave = Math.max(1, b.waveIndex + 1);
+        CA.Text.body(ctx, b.enc.name + "  ·  wave " + wave + " / " + waves, L.W - 18, y + 4, { size: 16, align: "right", alpha: 0.75 });
+      }
     }
 
     function drawResult(ctx, b, L) {
@@ -397,6 +416,7 @@ CA.CombatView = (function () {
       }
       CA.Ink.drawLayer(ctx, L.ground);
       CA.Ink.drawMountains(ctx, L.mountains, (b.hero.x - L.W / 2) * 0.6);
+      if (L.drawUnder) L.drawUnder(ctx); // e.g. paths, chests, a shrine
 
       for (const e of b.enemies) if (!e.dead && e.state === "windup") drawTelegraph(ctx, e);
       drawEffectsUnder(ctx);
@@ -419,12 +439,14 @@ CA.CombatView = (function () {
 
   // The arena background: paper, a ground wash with grass and stones, and
   // where the ground meets the sky, the mountains. Built once per resize.
-  function buildLayout() {
+  // opts: { ground, mountains } seeds, so each room of a region looks its own.
+  function buildLayout(opts) {
+    const o = Object.assign({ ground: "arena-ground", mountains: "arena-mountains" }, opts);
     const W = CA.Screen.W, H = CA.Screen.H;
     const horizon = Math.round(H * (CA.Screen.portrait ? 0.2 : 0.3));
     const ground = CA.Ink.makeLayer(0, 0, W, H, (ctx) => {
       CA.Ink.paper(ctx, W, H, "arena-paper");
-      const rng = CA.Rng.create("arena-ground");
+      const rng = CA.Rng.create(o.ground);
       const g = ctx.createLinearGradient(0, horizon, 0, H);
       g.addColorStop(0, CA.Ink.tone(0.6, 0));
       g.addColorStop(0.25, CA.Ink.tone(0.6, 0.10));
@@ -449,7 +471,7 @@ CA.CombatView = (function () {
       }
     });
     const mountains = CA.Ink.buildMountains({
-      seed: "arena-mountains", count: 4,
+      seed: o.mountains, count: 4,
       top: (horizon * 0.55) / H, bottom: (horizon + 8) / H,
       peakBack: horizon * 0.8, peakFront: horizon * 0.45,
     });

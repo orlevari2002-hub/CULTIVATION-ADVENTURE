@@ -646,3 +646,18 @@ passes. Each addition is mainly **new data**, following the rules above.
   Qi rates in `data/realms.js` are now written for a healthy body (÷0.6);
   so mending the meridians later (story arc) will be a big, felt boost.
   The other paths (methods, gear, body) are what make up for it now.
+- 2026-11-29 — **Step 10 done (exploration map).** "Venture Out" opens a
+  world map (`src/scenes/map.js`) with region cards (locked by realm tier);
+  a region is explored room by room (`src/scenes/explore.js`, data in
+  `data/regions.js`). Each room is one screen with exits on its edges; its
+  enemies (`waves`) block the paths (red slashes) until beaten; HP and Qi
+  carry over between rooms; a shrine room heals; chests (`CA.Data.chests`)
+  open once forever (`CA.state.world.opened`); a minimap top-right shows
+  seen rooms and unopened chests (gold dot); "home" exit returns to
+  meditation; falling returns home injured. Regions: **Ash Valley** (tier 0,
+  6 rooms, 3 chests) and **Red Pine Ridge** (tier 1 / Kindled Breath, enemy
+  HP & damage ×2.6, loot ×2). Battle engine: encounter objects with
+  `room: true`, region mods `enemyHp/enemyDmg/lootMult`, `CA.Combat.grant`
+  for loot tables. Shared fight glue moved to `src/combat/fight.js`; the
+  old single-arena scene was removed (its encounter stays in data as
+  `ash_valley_arena`). Floating texts stack instead of overlapping.

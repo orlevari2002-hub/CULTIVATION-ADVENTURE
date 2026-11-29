@@ -27,6 +27,10 @@ CA.State = (function () {
         uses: {},             // technique id -> times used in fights (mastery)
       },
       body: { realm: 0, stage: 0, temper: 0 },   // body cultivation
+      world: {
+        opened: {},           // "region:room" -> true for chests already opened
+        visited: {},          // region id -> rooms seen (for the minimap)
+      },
       gear: {
         owned: { rusted_sword: 0 },  // item id -> upgrade level
         weapon: "rusted_sword",
