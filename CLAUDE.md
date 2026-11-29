@@ -465,3 +465,9 @@ passes. Each addition is mainly **new data**, following the rules above.
   "Shattered Breath" injury. 9 realms × 4 sub-stages, open for more. The
   game is endless, the goal is to become as strong as possible. The player
   names the hero. Fonts: Kaushan Script (brush) + EB Garamond (reading).
+- 2026-11-29 — **Step 0 done.** Skeleton: `CA` namespace, canvas fitted to
+  the window at 1280×720 logical with devicePixelRatio, keyboard input as
+  named actions (`CA.Input`), scene manager, fixed-timestep loop (60 UPS)
+  with render interpolation, debug overlay. Sandbox scene: a circle you
+  move with WASD/arrows. Tested on `file://` in headless Chromium.
+  Next: step 0b (ink toolkit).

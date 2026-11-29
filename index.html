@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cultivation Adventure</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!--
+    Plain scripts, loaded in order (no ES modules: they don't work on file://).
+    Order matters: core first, then scenes, then main.
+  -->
+  <script src="src/core/ca.js"></script>
+  <script src="src/core/screen.js"></script>
+  <script src="src/core/input.js"></script>
+  <script src="src/core/scenes.js"></script>
+  <script src="src/core/debug.js"></script>
+  <script src="src/core/loop.js"></script>
+
+  <script src="src/scenes/sandbox.js"></script>
+
+  <script src="src/main.js"></script>
+</body>
+</html>

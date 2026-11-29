@@ -1,0 +1,13 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  /* Letterbox colour around the canvas: a darker paper tone. */
+  background: #2a2723;
+}
+
+#game {
+  display: block;
+  position: absolute;
+  /* Size and position are set from JS (CA.Screen.resize). */
+}
