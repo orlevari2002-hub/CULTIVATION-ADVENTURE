@@ -1,5 +1,5 @@
-// Combat prototype scene (build plan step 1): the hero against waves of
-// Ash Wolves. Glue between input, the battle logic and the battle view.
+// Combat prototype scene (build plan steps 1-2): the hero against waves of
+// spirit beasts and rogue cultivators. Glue between input, the battle logic and the battle view.
 CA.Scenes.register("combat", (function () {
   const ENCOUNTER = "ash_valley";
   let battle = null;
@@ -26,7 +26,12 @@ CA.Scenes.register("combat", (function () {
     get battle() { return battle; }, // for debugging / tests
 
     enter() {
-      CA.Touch.setButtons(["attack", "dodge"]);
+      const techs = CA.Data.combat.hero.techniques.map((id) => CA.Data.techniques[id]);
+      CA.Touch.setButtons([
+        "attack", "dodge",
+        { action: "tech1", label: techs[0].button, accent: techs[0].accent },
+        { action: "tech2", label: techs[1].button, accent: techs[1].accent },
+      ]);
       start();
     },
 
@@ -44,19 +49,27 @@ CA.Scenes.register("combat", (function () {
         move: CA.Input.axis(),
         attack: CA.Input.pressed("attack"),
         dodge: CA.Input.pressed("dodge"),
+        tech1: CA.Input.pressed("tech1"),
+        tech2: CA.Input.pressed("tech2"),
       }, dt);
       view.consume(battle);
       view.update(dt, battle);
 
       const d = CA.Data.combat.hero.dodge;
-      CA.Touch.setCooldown("dodge", Math.max(0, battle.hero.dodgeCd / (d.duration + d.cooldown)));
+      const h = battle.hero;
+      CA.Touch.setCooldown("dodge", Math.max(0, h.dodgeCd / (d.duration + d.cooldown)));
+      h.techniques.forEach((id, i) => {
+        const t = CA.Data.techniques[id];
+        CA.Touch.setCooldown("tech" + (i + 1), Math.max(0, h.techCd[i] / t.cooldown));
+        CA.Touch.setDisabled("tech" + (i + 1), h.qi < t.qiCost);
+      });
     },
 
     render(ctx) {
       ensureLayout();
       view.render(ctx, battle, layout);
       if (!CA.Touch.enabled && hintTime < 12 && !battle.result) {
-        CA.Text.body(ctx, "WASD move  ·  J strike  ·  Space dodge", layout.W / 2, layout.H - 18,
+        CA.Text.body(ctx, "WASD move  ·  J strike  ·  Space dodge  ·  K / L techniques", layout.W / 2, layout.H - 18,
           { size: 16, align: "center", alpha: Math.min(1, 12 - hintTime) * 0.8, panel: true });
       }
       const h = battle.hero;

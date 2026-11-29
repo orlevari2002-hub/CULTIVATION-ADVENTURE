@@ -84,3 +84,71 @@ CA.Ink.wolf = function (ctx, x, y, opts) {
 
   ctx.restore();
 };
+
+// A heavy boar: a big hunched body, short legs, a bristled ridge and pale
+// tusks. Same poses as the wolf; "crouch" is pawing the ground before a
+// charge, "pant" is dazed after hitting something.
+CA.Ink.boar = function (ctx, x, y, opts) {
+  const o = Object.assign({ facing: 1, time: 0, pose: "idle", poseT: 0, size: 1, tone: 0.05, alpha: 1, seed: "boar" }, opts);
+  const s = o.size, f = o.facing, t = o.time;
+  const ink = CA.Ink.tone(o.tone);
+
+  let crouch = 0, stretch = 0, gait = 0, daze = 0;
+  if (o.pose === "walk") gait = 1;
+  if (o.pose === "crouch") crouch = Math.min(1, o.poseT * 1.4);
+  if (o.pose === "lunge") { stretch = 1; gait = 2; }
+  if (o.pose === "pant") daze = 1;
+  const paw = crouch > 0.2 ? Math.max(0, Math.sin(t * 18)) * 5 * s : 0; // scraping the ground
+  const shiver = crouch > 0.5 ? Math.sin(t * 50) * 0.7 : 0;
+  const legSwing = gait ? Math.sin(t * (gait === 2 ? 26 : 10)) : 0;
+  const bodyY = (-20 + crouch * 3) * s;
+  const half = (22 + stretch * 4) * s;
+
+  ctx.save();
+  ctx.translate(x + shiver, y);
+  ctx.globalAlpha *= o.alpha;
+
+  const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, 38 * s);
+  sg.addColorStop(0, CA.Ink.tone(0.3, 0.28));
+  sg.addColorStop(1, CA.Ink.tone(0.3, 0));
+  ctx.save(); ctx.scale(1, 0.3); ctx.fillStyle = sg; ctx.fillRect(-38 * s, -38 * s, 76 * s, 76 * s); ctx.restore();
+
+  // Legs: short and thick.
+  [-16, -9, 9, 15].forEach((lx, i) => {
+    const bx = lx * f * s;
+    const sw = (i % 2 ? legSwing : -legSwing) * 5 * s;
+    const lift = i === 3 ? paw : 0;
+    CA.Ink.stroke(ctx, [{ x: bx, y: bodyY + 6 * s }, { x: bx + sw * f, y: -lift }],
+      { width: 6 * s, color: ink, seed: o.seed + "leg" + i, taperStart: 0, taperEnd: 0.4 });
+  });
+
+  // Body: a heavy, hunched mass (higher at the shoulders).
+  CA.Ink.stroke(ctx, [
+    { x: -half * f, y: bodyY + 2 * s },
+    { x: 4 * f * s, y: bodyY - (6 + crouch * 2) * s },
+    { x: half * f, y: bodyY + (crouch * 4) * s },
+  ], { width: 26 * s, color: ink, seed: o.seed + "body", taperStart: 0.3, taperEnd: 0.15, pressure: 0.1, dry: 0.2 });
+
+  // Bristles along the back: quick dry flicks.
+  for (let i = 0; i < 6; i++) {
+    const bx = (-10 + i * 5) * f * s, by = bodyY - (14 + (i > 1 && i < 5 ? 3 : 0)) * s;
+    CA.Ink.stroke(ctx, [{ x: bx, y: by + 3 * s }, { x: bx - 3 * f * s, y: by - (4 + crouch * 3) * s }],
+      { width: 2.5 * s, color: ink, seed: o.seed + "br" + i, taperStart: 0, taperEnd: 0.9, dry: 0.5 });
+  }
+
+  // Head: low and forward, lower still before a charge; bobbing when dazed.
+  const hx = (half + 6 * s) * f, hy = bodyY + (2 + crouch * 6 + daze * Math.sin(t * 8) * 2) * s;
+  CA.Ink.blot(ctx, hx, hy, 9 * s, { color: ink, seed: o.seed + "head" });
+  CA.Ink.stroke(ctx, [{ x: hx, y: hy }, { x: hx + 12 * f * s, y: hy + 5 * s }],
+    { width: 9 * s, color: ink, seed: o.seed + "snout", taperStart: 0, taperEnd: 0.2 });
+  // Pale tusks.
+  CA.Ink.stroke(ctx, [{ x: hx + 8 * f * s, y: hy + 6 * s }, { x: hx + 13 * f * s, y: hy - 1 * s }],
+    { width: 2.5 * s, color: CA.Ink.tone(0.85), seed: o.seed + "tusk", taperStart: 0, taperEnd: 0.9 });
+  CA.Ink.stroke(ctx, [{ x: hx - 3 * f * s, y: hy - 7 * s }, { x: hx - 7 * f * s, y: hy - 13 * s }],
+    { width: 3 * s, color: ink, seed: o.seed + "ear", taperStart: 0, taperEnd: 0.9 });
+  // Tail.
+  CA.Ink.stroke(ctx, [{ x: -half * f, y: bodyY - 2 * s }, { x: (-half - 7 * s) * f, y: bodyY - 6 * s + Math.sin(t * 9) * 2 * s }],
+    { width: 2 * s, color: ink, seed: o.seed + "tail", taperStart: 0, taperEnd: 0.8 });
+
+  ctx.restore();
+};

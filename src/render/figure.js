@@ -1,14 +1,17 @@
 // A stylized silhouette figure: a cultivator in a robe, made of a few strong
 // ink shapes. Drawn every frame (it moves), so keep it cheap.
 //
-//   CA.Ink.figure(ctx, x, y, { facing, time, moving, size, seed })
+//   CA.Ink.figure(ctx, x, y, { facing, time, moving, size, seed, hat, armUp })
+//
+// `hat` adds a wide straw hat (rogue cultivators). `armUp` (0..1) raises the
+// arm forward, for casting.
 //
 // (x, y) is the point between the feet. `facing` is 1 (right) or -1 (left).
 // `time` (seconds) drives the sway of the robe and sash.
 CA.Ink = CA.Ink || {};
 
 CA.Ink.figure = function (ctx, x, y, opts) {
-  const o = Object.assign({ facing: 1, time: 0, moving: false, size: 1, seed: "hero", tone: 0, alpha: 1, shadow: true }, opts);
+  const o = Object.assign({ facing: 1, time: 0, moving: false, size: 1, seed: "hero", tone: 0, alpha: 1, shadow: true, hat: false, armUp: 0 }, opts);
   const s = o.size;
   const f = o.facing;
   const t = o.time;
@@ -68,10 +71,11 @@ CA.Ink.figure = function (ctx, x, y, opts) {
 
   // Sleeve / arm swinging with the walk.
   const armSwing = o.moving ? -step * 8 : 0;
+  const up = o.armUp;
   CA.Ink.stroke(ctx, [
     { x: (6 * f + lean) * s, y: -54 * s },
-    { x: (11 * f + armSwing * 0.5) * s, y: -40 * s },
-    { x: (12 * f + armSwing) * s, y: -27 * s },
+    { x: (11 * f + armSwing * 0.5 + up * 6 * f) * s, y: (-40 - up * 10) * s },
+    { x: (12 * f + armSwing + up * 16 * f) * s, y: (-27 - up * 28) * s },
   ], { width: 8 * s, color: ink, seed: o.seed + "arm", taperStart: 0.1, taperEnd: 0.25 });
 
   // Sword on the back: a thin dark line with a small guard.
@@ -83,6 +87,16 @@ CA.Ink.figure = function (ctx, x, y, opts) {
   CA.Ink.blot(ctx, (lean - 1 * f) * s, -75 * s, 3.2 * s, { color: ink, seed: o.seed + "knot" });
   CA.Ink.stroke(ctx, [{ x: (lean - 1 * f) * s, y: -76 * s }, { x: (lean - 7 * f) * s, y: (-72 + Math.sin(t * 5) * 1.5) * s }],
     { width: 1.8 * s, color: ink, seed: o.seed + "hair", taperStart: 0, taperEnd: 0.9 });
+
+  // Straw hat: a wide, flat cone.
+  if (o.hat) {
+    ctx.fillStyle = CA.Ink.tone(Math.min(1, o.tone + 0.15));
+    ctx.beginPath();
+    ctx.moveTo((lean - 20) * s, -67 * s);
+    ctx.quadraticCurveTo(lean * s, -86 * s, (lean + 20) * s, -67 * s);
+    ctx.quadraticCurveTo(lean * s, -71 * s, (lean - 20) * s, -67 * s);
+    ctx.fill();
+  }
 
   ctx.restore();
 };

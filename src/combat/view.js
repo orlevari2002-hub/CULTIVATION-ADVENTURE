@@ -15,6 +15,7 @@ CA.CombatView = (function () {
     let heroFacing = 1;
     const wolfFacing = {};
     let ghostTimer = 0;
+    let banner = null; // technique name shown when cast
 
     function add(e) { e.t = 0; effects.push(e); }
 
@@ -36,9 +37,18 @@ CA.CombatView = (function () {
         const id = Math.round(ev.x * 7 + ev.y * 13 + time * 1000);
         switch (ev.type) {
           case "swing": add({ type: "slash", x: ev.x, y: ev.y, dir: ev.dir, life: 0.2, seed: id }); break;
-          case "hit":
+          case "hit": {
+            const col = ev.accent ? CA.Ink.accent(ev.accent) : CA.Ink.PALETTE.ink;
             splash(ev.x, ev.y, ev.dir, CA.Ink.PALETTE.ink, 7, id);
-            add({ type: "number", x: ev.x, y: ev.y - 40, text: String(ev.dmg), color: CA.Ink.PALETTE.ink, life: 0.8 });
+            if (ev.accent) splash(ev.x, ev.y, ev.dir, col, 5, id + 2);
+            add({ type: "number", x: ev.x, y: ev.y - 40, text: String(ev.dmg), color: col, life: 0.8, big: !!ev.accent });
+            break;
+          }
+          case "cast": banner = { name: ev.name, accent: ev.accent, t: 0 }; break;
+          case "burst": add({ type: "burst", x: ev.x, y: ev.y, dir: ev.dir, range: ev.range, color: CA.Ink.accent(ev.accent), life: 0.45, seed: id }); break;
+          case "noqi": if (!effects.some((f) => f.noqi)) add({ noqi: true, ...{{ type: "number", x: ev.x, y: ev.y - 70, text: "not enough Qi", color: CA.Ink.tone(0.3), life: 0.7, small: true } }); break;
+          case "fizzle":
+            add({ type: "puff", x: ev.x, y: ev.y, color: ev.owner === "hero" ? CA.Ink.accent(ev.accent) : CA.Ink.tone(0.2), life: 0.35, seed: id });
             break;
           case "kill": splash(ev.x, ev.y, ev.dir, CA.Ink.PALETTE.ink, 16, id + 1); break;
           case "hurt":
@@ -56,6 +66,7 @@ CA.CombatView = (function () {
     function update(dt, b) {
       time += dt;
       shake = Math.max(0, shake - dt);
+      if (banner) { banner.t += dt; if (banner.t > 1.1) banner = null; }
       // Dodge afterimages.
       const h = b.hero;
       if (h.state === "dodge") {
@@ -78,6 +89,21 @@ CA.CombatView = (function () {
 
     function drawTelegraph(ctx, e) {
       const at = e.def.attack;
+      if (e.def.ai === "caster") {
+        // A thin red line of intent toward where the dart will fly.
+        const p = Math.min(1, e.stateTime / at.windup);
+        ctx.save();
+        ctx.globalAlpha = 0.15 + 0.35 * p;
+        ctx.strokeStyle = CA.Ink.accent("red");
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x + e.dir.x * 220, e.y + e.dir.y * 220);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
       const p = Math.min(1, e.stateTime / at.windup);
       const L = at.lungeSpeed * at.lungeTime + 10;
       CA.Ink.stroke(ctx, [
@@ -85,7 +111,7 @@ CA.CombatView = (function () {
         { x: e.x + e.dir.x * L * 0.5, y: e.y + e.dir.y * L * 0.5 },
         { x: e.x + e.dir.x * L, y: e.y + e.dir.y * L },
       ], {
-        width: e.r * 1.6, color: CA.Ink.accent("red"), alpha: 0.1 + 0.3 * p,
+        width: Math.min(24, e.r * 1.4), color: CA.Ink.accent("red"), alpha: 0.1 + 0.3 * p,
         seed: "tele" + e.id, taperStart: 0.05, taperEnd: 0.6, dry: 0.4, smooth: false,
       });
     }
@@ -106,20 +132,38 @@ CA.CombatView = (function () {
       const f = sign(e.dir.x, prev);
       wolfFacing[e.id] = f;
       const [pose, poseT] = wolfPose(e);
-      let alpha = 1, tone = 0.05;
+      const look = e.def.look;
+      let alpha = 1, tone = look.tone !== undefined ? look.tone : 0.05;
       if (e.state === "spawn") alpha = Math.min(1, e.stateTime / 0.5);
-      if (e.dead) { alpha = Math.max(0, 1 - e.deathTime / 1.2); tone = 0.05 + e.deathTime * 0.5; }
+      if (e.dead) { alpha = Math.max(0, 1 - e.deathTime / 1.2); tone = tone + e.deathTime * 0.5; }
       if (e.flash > 0) tone = 0.75;
-      CA.Ink.wolf(ctx, e.x, e.y, {
-        facing: f, time: time + e.id, pose: e.dead ? "stagger" : pose, poseT,
-        size: e.def.look.size * 0.95, tone, alpha, seed: "wolf" + e.id,
-      });
+      if (look.type === "figure") {
+        const armUp = e.state === "windup" ? Math.min(1, e.stateTime / e.def.attack.windup * 1.5) : 0;
+        CA.Ink.figure(ctx, e.x, e.y, {
+          facing: f, time: time + e.id, moving: e.state === "approach", size: look.size,
+          tone, alpha, seed: "fig" + e.id, hat: look.hat, armUp,
+        });
+        if (armUp > 0 && !e.dead) {
+          // Qi gathering in the raised hand: the danger sign.
+          ctx.save();
+          ctx.globalAlpha = 0.4 + 0.5 * armUp;
+          CA.Ink.blot(ctx, e.x + f * 20 * look.size, e.y - 62 * look.size, 3 + armUp * 4, { color: CA.Ink.accent("red"), seed: "hand" });
+          ctx.restore();
+        }
+      } else {
+        const draw = look.type === "boar" ? CA.Ink.boar : CA.Ink.wolf;
+        draw(ctx, e.x, e.y, {
+          facing: f, time: time + e.id, pose: e.dead ? "stagger" : pose, poseT,
+          size: look.size, tone, alpha, seed: look.type + e.id,
+        });
+      }
       if (!e.dead && e.hp < e.maxHp) {
         const w = 30, fr = Math.max(0, e.hp / e.maxHp);
         ctx.fillStyle = CA.Ink.tone(0.7, 0.6);
-        ctx.fillRect(e.x - w / 2, e.y - 44, w, 3);
+        const top = e.y - (look.type === "figure" ? 70 : 48);
+        ctx.fillRect(e.x - w / 2, top, w, 3);
         ctx.fillStyle = CA.Ink.tone(0.05, 0.9);
-        ctx.fillRect(e.x - w / 2, e.y - 44, w * fr, 3);
+        ctx.fillRect(e.x - w / 2, top, w * fr, 3);
       }
     }
 
@@ -130,7 +174,35 @@ CA.CombatView = (function () {
       if (h.flash > 0) tone = 0.75;
       else if (h.invuln > 0 && h.state !== "dodge" && Math.floor(time * 16) % 2) alpha = 0.45;
       if (h.state === "dead") { alpha = Math.max(0.25, 1 - b.resultTime); tone = Math.min(0.6, b.resultTime * 0.5); }
-      CA.Ink.figure(ctx, h.x, h.y, { facing: heroFacing, moving: h.moving, time, size: 0.72, tone, alpha });
+      const armUp = h.state === "cast" ? 1 : 0;
+      CA.Ink.figure(ctx, h.x, h.y, { facing: heroFacing, moving: h.moving, time, size: 0.72, tone, alpha, armUp });
+    }
+
+    function drawProjectile(ctx, p) {
+      const a = Math.atan2(p.vy, p.vx);
+      // Soft shadow on the ground under it.
+      ctx.save();
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = CA.Ink.PALETTE.ink;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + p.groundOffset, p.r, p.r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      if (p.owner === "hero") {
+        // Severing Crescent: a curved blade of coloured ink.
+        const pts = [];
+        for (let i = 0; i <= 6; i++) {
+          const ang = a - 1.3 + (i / 6) * 2.6;
+          pts.push({ x: p.x + Math.cos(ang) * 18 - Math.cos(a) * 8, y: p.y + Math.sin(ang) * 18 - Math.sin(a) * 8 });
+        }
+        CA.Ink.stroke(ctx, pts, { width: 7, color: CA.Ink.accent(p.accent), seed: "crescent", taperStart: 0.3, taperEnd: 0.3, dry: 0.5 });
+        CA.Ink.stroke(ctx, [{ x: p.x - Math.cos(a) * 40, y: p.y - Math.sin(a) * 40 }, { x: p.x - Math.cos(a) * 10, y: p.y - Math.sin(a) * 10 }],
+          { width: 4, color: CA.Ink.accent(p.accent), alpha: 0.35, seed: "trail", taperStart: 0.9, taperEnd: 0.05, smooth: false });
+      } else {
+        // Qi dart: a dark drop with a red heart and a short trail.
+        CA.Ink.stroke(ctx, [{ x: p.x - Math.cos(a) * 22, y: p.y - Math.sin(a) * 22 }, { x: p.x, y: p.y }],
+          { width: p.r * 1.6, color: CA.Ink.tone(0.1), alpha: 0.5, seed: "dart", taperStart: 0.9, taperEnd: 0, smooth: false });
+        CA.Ink.blot(ctx, p.x, p.y, p.r, { color: CA.Ink.tone(0.05), seed: "dart" });
+        CA.Ink.blot(ctx, p.x, p.y, p.r * 0.45, { color: CA.Ink.accent("red"), seed: "dartc" });
+      }
     }
 
     function drawEffectsUnder(ctx) {
@@ -166,8 +238,32 @@ CA.CombatView = (function () {
           ctx.restore();
         } else if (e.type === "number") {
           CA.Text.body(ctx, e.text, e.x, e.y - k * 26, {
-            size: e.small ? 16 : 22, weight: 600, align: "center", color: e.color, alpha: 1 - k * k,
+            size: e.small ? 16 : e.big ? 28 : 22, weight: 600, align: "center", color: e.color, alpha: 1 - k * k,
           });
+        } else if (e.type === "burst") {
+          // Ember Palm: a fan of coloured ink bursting forward, like ink in water.
+          const a0 = Math.atan2(e.dir.y, e.dir.x);
+          const rng = CA.Rng.create(e.seed);
+          ctx.save();
+          ctx.globalAlpha = 0.8 * (1 - k);
+          for (let i = 0; i < 9; i++) {
+            const a = a0 + rng.range(-0.8, 0.8);
+            const r = e.range * (0.3 + rng.range(0.2, 0.8) * Math.min(1, k * 3));
+            CA.Ink.blot(ctx, e.x + Math.cos(a) * r, e.y - 22 + Math.sin(a) * r * 0.8, rng.range(5, 13) * (1 + k), { color: e.color, seed: rng.int(1, 1e9) });
+          }
+          ctx.restore();
+          const pts = [];
+          for (let i = 0; i <= 8; i++) {
+            const a = a0 - 0.9 + (i / 8) * 1.8;
+            const r = e.range * Math.min(1, 0.4 + k * 2);
+            pts.push({ x: e.x + Math.cos(a) * r, y: e.y - 22 + Math.sin(a) * r * 0.8 });
+          }
+          CA.Ink.stroke(ctx, pts, { width: 7, color: e.color, alpha: 0.9 * (1 - k), seed: e.seed, taperStart: 0.1, taperEnd: 0.5, dry: 0.6 });
+        } else if (e.type === "puff") {
+          ctx.save();
+          ctx.globalAlpha = 0.5 * (1 - k);
+          CA.Ink.blot(ctx, e.x, e.y, 6 + k * 14, { color: e.color, seed: e.seed });
+          ctx.restore();
         }
       }
     }
@@ -185,6 +281,35 @@ CA.CombatView = (function () {
           seed: "hp", taperStart: 0.02, taperEnd: 0.15, dry: 0.3, smooth: false,
         });
       }
+      const qy = y + 30;
+      CA.Ink.stroke(ctx, [{ x, y: qy }, { x: x + w * 0.8, y: qy }],
+        { width: 6, color: CA.Ink.tone(0.7), seed: "qibg", taperStart: 0.02, taperEnd: 0.1, smooth: false });
+      const qf = h.qi / h.maxQi;
+      if (qf > 0.01) {
+        CA.Ink.stroke(ctx, [{ x, y: qy }, { x: x + w * 0.8 * qf, y: qy }],
+          { width: 5, color: CA.Ink.tone(0.4), seed: "qi", taperStart: 0.02, taperEnd: 0.2, dry: 0.4, smooth: false });
+      }
+      CA.Text.body(ctx, "Qi " + Math.floor(h.qi), x + w * 0.8 + 8, qy + 5, { size: 16, alpha: 0.7 });
+
+      // On a computer there are no buttons, so list the techniques and keys.
+      if (!CA.Touch.enabled) {
+        h.techniques.forEach((id, i) => {
+          const t = CA.Data.techniques[id];
+          const ty = L.H - 74 + i * 22;
+          const cd = Math.max(0, h.techCd[i]);
+          const ready = cd <= 0 && h.qi >= t.qiCost;
+          CA.Text.body(ctx, (i === 0 ? "K" : "L") + "  " + t.name + "  (" + t.qiCost + " Qi)" + (cd > 0 ? "  " + cd.toFixed(1) + "s" : ""),
+            18, ty, { size: 16, color: ready ? CA.Ink.accent(t.accent) : CA.Ink.tone(0.45), alpha: 0.9 });
+        });
+      }
+
+      if (banner) {
+        const k = banner.t / 1.1;
+        CA.Text.title(ctx, banner.name, L.W / 2, y + 60 - k * 8, {
+          size: Math.min(34, L.W / 12), align: "center", color: CA.Ink.accent(banner.accent), alpha: Math.min(1, (1 - k) * 2.5),
+        });
+      }
+
       const waves = b.enc.waves.length;
       const wave = Math.max(1, b.waveIndex + 1);
       CA.Text.body(ctx, b.enc.name + "  ·  wave " + wave + " / " + waves, L.W - 18, y + 4, { size: 16, align: "right", alpha: 0.75 });
@@ -223,6 +348,7 @@ CA.CombatView = (function () {
       const things = b.enemies.map((e) => ({ y: e.y, draw: () => drawEnemy(ctx, e) }));
       things.push({ y: b.hero.y, draw: () => drawHero(ctx, b) });
       things.sort((a, c) => a.y - c.y).forEach((t) => t.draw());
+      for (const p of b.projectiles) drawProjectile(ctx, p);
 
       drawEffectsOver(ctx);
       ctx.restore();

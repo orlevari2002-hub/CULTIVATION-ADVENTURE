@@ -3,8 +3,9 @@
 // - Left side of the screen: a floating joystick. Put a thumb down anywhere
 //   on the left half and drag.
 // - Right side: action buttons. Each scene chooses which ones it needs:
-//     CA.Touch.setButtons(["attack", "dodge", "tech1", "tech2"])
-//   and can show a cooldown on one:  CA.Touch.setCooldown("tech1", 0.4)
+//     CA.Touch.setButtons(["attack", "dodge", { action: "tech1", label: "Palm", accent: "red" }])
+//   show a cooldown on one:  CA.Touch.setCooldown("tech1", 0.4)
+//   or grey one out:         CA.Touch.setDisabled("tech1", true)
 //
 // Everything goes into CA.Input, so game code never checks for touch.
 CA.Touch = (function () {
@@ -22,8 +23,9 @@ CA.Touch = (function () {
 
   // Is this a touch device? Then show the controls from the start.
   let enabled = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
-  let buttons = [];          // action names, set by the scene
+  let buttons = [];          // { action, label?, accent? }, set by the scene
   const cooldowns = {};      // action -> 0..1 (1 = just used)
+  const disabled = {};       // action -> true when it can't be used now
   let joy = null;            // { id, ox, oy, x, y }
   const pressedBy = {};      // pointerId -> action
 
@@ -36,7 +38,7 @@ CA.Touch = (function () {
       tech1:  { x: ax - 66, y: ay - 70 },
       tech2:  { x: ax + 4, y: ay - 98 },
     };
-    return buttons.map((a) => Object.assign({ action: a }, BUTTON_DEFS[a], pos[a]));
+    return buttons.map((btn) => Object.assign({}, BUTTON_DEFS[btn.action], btn, pos[btn.action]));
   }
 
   function hitButton(p) {
@@ -104,7 +106,11 @@ CA.Touch = (function () {
   }
 
   function setButtons(list) {
-    buttons = list.slice();
+    buttons = list.map((b) => (typeof b === "string" ? { action: b } : b));
+  }
+
+  function setDisabled(action, value) {
+    disabled[action] = !!value;
   }
 
   function setCooldown(action, frac) {
@@ -132,7 +138,7 @@ CA.Touch = (function () {
     // Buttons.
     for (const b of layout()) {
       const down = CA.Input.down(b.action);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = disabled[b.action] ? 0.45 : 1;
       ctx.fillStyle = CA.Ink.tone(down ? 0.35 : 0.85, down ? 0.75 : 0.55);
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
 
@@ -154,7 +160,7 @@ CA.Touch = (function () {
         ring.push({ x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r });
       }
       CA.Ink.stroke(ctx, ring, {
-        width: 4, seed: "btn" + b.action, alpha: 0.85,
+        width: 4, seed: "btn" + b.action, alpha: disabled[b.action] ? 0.4 : 0.85,
         color: b.accent ? CA.Ink.accent(b.accent) : CA.Ink.PALETTE.ink,
         taperStart: 0.05, taperEnd: 0.5, dry: 0.4,
       });
@@ -164,7 +170,7 @@ CA.Touch = (function () {
   }
 
   return {
-    init, setButtons, setCooldown, render,
+    init, setButtons, setCooldown, setDisabled, render,
     get enabled() { return enabled; },
   };
 })();

@@ -1,6 +1,7 @@
 // Enemies (data only). `ai` picks the behaviour in src/combat/battle.js;
 // `look` picks the drawing in src/render/.
 CA.Data.enemies = {
+  // Early-region beast: quick lunges, easy to read.
   ash_wolf: {
     name: "Ash Wolf",
     kind: "spirit beast",
@@ -20,7 +21,53 @@ CA.Data.enemies = {
       cooldown: [0.7, 1.6],
     },
     staggerTime: 0.18,
-    look: { type: "wolf", size: 1 },
+    qiOnHit: 6,
+    look: { type: "wolf", size: 0.95 },
+  },
+
+  // Heavy beast: slow, tough, a long charge across the field, then dazed.
+  iron_boar: {
+    name: "Ironbristle Boar",
+    kind: "spirit beast",
+    hp: 95,
+    radius: 21,
+    speed: 60,
+    ai: "lunger",
+    attack: {
+      range: 270,
+      windup: 0.95,
+      trackFor: 0.7,
+      lungeSpeed: 430,
+      lungeTime: 0.8,
+      recovery: 1.4,
+      damage: 24,
+      cooldown: [1.2, 2.2],
+    },
+    staggerTime: 0.12,
+    qiOnHit: 5,
+    look: { type: "boar", size: 1 },
+  },
+
+  // Rogue cultivator: keeps away and throws Qi darts.
+  rogue_disciple: {
+    name: "Rogue Disciple",
+    kind: "cultivator",
+    hp: 32,
+    radius: 13,
+    speed: 105,
+    ai: "caster",
+    attack: {
+      keepAway: [150, 260],  // likes to stay this far from the hero
+      range: 340,
+      windup: 0.55,
+      trackFor: 0.75,
+      recovery: 0.45,
+      cooldown: [1.5, 2.6],
+      projectile: { speed: 290, radius: 7, damage: 11, range: 420 },
+    },
+    staggerTime: 0.25,
+    qiOnHit: 7,
+    look: { type: "figure", size: 0.7, tone: 0.3, hat: true },
   },
 };
 
@@ -31,7 +78,9 @@ CA.Data.encounters = {
     waves: [
       ["ash_wolf"],
       ["ash_wolf", "ash_wolf"],
-      ["ash_wolf", "ash_wolf", "ash_wolf"],
+      ["rogue_disciple", "ash_wolf"],
+      ["iron_boar"],
+      ["iron_boar", "rogue_disciple", "ash_wolf"],
     ],
   },
 };

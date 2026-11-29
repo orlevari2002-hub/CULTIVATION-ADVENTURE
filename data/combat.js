@@ -7,6 +7,10 @@ CA.Data.combat = {
     speed: 165,
     hurtTime: 0.22,        // no control after being hit
     hurtInvuln: 0.6,       // can't be hit again right away
+    qi: 100,               // Qi pool in battle
+    qiStart: 50,
+    qiRegen: 3,            // per second
+    techniques: ["tech_ember_palm", "tech_severing_crescent"], // slots tech1, tech2
     attack: {
       damage: 12,
       range: 60,           // reach of the slash

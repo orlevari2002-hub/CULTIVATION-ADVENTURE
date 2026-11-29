@@ -511,3 +511,13 @@ passes. Each addition is mainly **new data**, following the rules above.
 - 2026-11-29 — **Combat decision: real-time (Plan A).** User feedback on
   step 1: dodge feels good, strikes fine, wolves killed fairly easily but not
   instantly. Ash Wolves are early-region enemies.
+- 2026-11-29 — **Step 2 done.** Qi in battle (pool 100, starts at 50,
+  slow regen, basic strikes draw Qi from enemies). Two techniques in
+  `data/techniques.js`: Ember Palm (red, close cone burst that breaks a
+  beast's guard) and Severing Crescent (indigo, flying blade that cuts
+  through). Name shown in brush font when cast; phone buttons "Palm"/"Arc"
+  grey out without Qi and show cooldowns; on a computer K / L with a list.
+  New enemies: Ironbristle Boar (paws the ground, long charge, dazed when it
+  hits a wall) and Rogue Disciple (straw hat, keeps away, raises a red-lit
+  hand and throws Qi darts). Ash Valley now has 5 waves. Next: user tests;
+  then step 3 (meditation / idle).

@@ -1,7 +1,7 @@
 // Real-time combat logic (CLAUDE.md §6, Plan A). No drawing here.
 //
 //   const b = CA.Combat.create("ash_valley", bounds, seed)
-//   CA.Combat.update(b, input, dt)   // input = { move:{x,y}, attack, dodge }
+//   CA.Combat.update(b, input, dt)   // input = { move:{x,y}, attack, dodge, tech1, tech2 }
 //   b.result  -> null | "victory" | "defeat"
 //   b.events  -> things that happened (hit, hurt, swing, ...); the view reads
 //                and clears them to spawn effects.
@@ -24,10 +24,15 @@ CA.Combat = (function () {
       events: [],
       nextId: 1,
       enemies: [],
+      projectiles: [],
       hero: {
         x: (bounds.x0 + bounds.x1) / 2,
         y: bounds.y0 + (bounds.y1 - bounds.y0) * 0.7,
         r: hd.radius, hp: hd.hp, maxHp: hd.hp,
+        qi: hd.qiStart, maxQi: hd.qi,
+        techniques: hd.techniques.slice(),  // slot 0 = tech1, slot 1 = tech2
+        techCd: [0, 0],
+        cast: null,                         // { tech, done } while casting
         kx: 0, ky: 0,                 // knockback velocity
         facing: { x: 1, y: 0 },
         state: "free", stateTime: 0,
@@ -49,6 +54,52 @@ CA.Combat = (function () {
       if (d < bestD) { best = e; bestD = d; }
     }
     return best;
+  }
+
+  function aimAt(b, range) {
+    const h = b.hero;
+    const target = nearestEnemy(b, range);
+    if (target) h.facing = norm(target.x - h.x, target.y - h.y);
+  }
+
+  function tryCast(b, slot) {
+    const h = b.hero;
+    const id = h.techniques[slot];
+    const tech = id && CA.Data.techniques[id];
+    if (!tech) return false;
+    if (h.techCd[slot] > 0) return false;
+    if (h.qi < tech.qiCost) { b.events.push({ type: "noqi", x: h.x, y: h.y }); return false; }
+    h.qi -= tech.qiCost;
+    h.techCd[slot] = tech.cooldown;
+    aimAt(b, tech.assistRange);
+    h.state = "cast"; h.stateTime = 0;
+    h.cast = { tech, done: false };
+    b.events.push({ type: "cast", x: h.x, y: h.y, name: tech.name, accent: tech.accent });
+    return true;
+  }
+
+  function releaseTechnique(b, tech) {
+    const h = b.hero;
+    if (tech.kind === "burst") {
+      b.events.push({ type: "burst", x: h.x, y: h.y, dir: h.facing, accent: tech.accent, range: tech.range });
+      for (const e of b.enemies) {
+        if (e.dead) continue;
+        const dx = e.x - h.x, dy = e.y - h.y, d = len(dx, dy);
+        if (d > tech.range + e.r) continue;
+        const ang = Math.acos(Math.max(-1, Math.min(1, (dx * h.facing.x + dy * h.facing.y) / (d || 1))));
+        if (d > e.r + h.r && ang > tech.arc / 2) continue;
+        hitEnemy(b, e, tech.damage, norm(dx, dy), tech.knockback, { breaksGuard: tech.breaksGuard, accent: tech.accent });
+        b.hitStop = Math.max(b.hitStop, tech.hitStop);
+      }
+    } else if (tech.kind === "projectile") {
+      b.projectiles.push({
+        owner: "hero", x: h.x + h.facing.x * 18, y: h.y + h.facing.y * 18 - 18,
+        vx: h.facing.x * tech.speed, vy: h.facing.y * tech.speed,
+        r: tech.radius, damage: tech.damage, knockback: tech.knockback,
+        pierce: tech.pierce, travelled: 0, range: tech.range,
+        hitIds: new Set(), accent: tech.accent, hitStop: tech.hitStop, groundOffset: 18,
+      });
+    }
   }
 
   function startAttack(b) {
@@ -83,6 +134,8 @@ CA.Combat = (function () {
       h.hitIds.add(e.id);
       const dmg = Math.round(a.damage * b.rng.range(0.9, 1.1));
       hitEnemy(b, e, dmg, norm(dx, dy), a.knockback);
+      // Striking with the body draws Qi out of the fight.
+      h.qi = Math.min(h.maxQi, h.qi + (e.def.qiOnHit || 0));
       b.hitStop = Math.max(b.hitStop, a.hitStop);
     }
   }
@@ -90,6 +143,8 @@ CA.Combat = (function () {
   function updateHero(b, input, dt) {
     const h = b.hero, hd = CA.Data.combat.hero;
     h.attackCd -= dt; h.dodgeCd -= dt; h.invuln -= dt; h.flash -= dt;
+    h.techCd[0] -= dt; h.techCd[1] -= dt;
+    if (h.state !== "dead") h.qi = Math.min(h.maxQi, h.qi + hd.qiRegen * dt);
     h.stateTime += dt;
     const mv = input.move;
     const moving = len(mv.x, mv.y) > 0.05;
@@ -99,7 +154,14 @@ CA.Combat = (function () {
       if (moving) h.facing = norm(mv.x, mv.y);
       vx = mv.x * hd.speed; vy = mv.y * hd.speed;
       if (input.dodge && h.dodgeCd <= 0) startDodge(b, mv);
+      else if (input.tech1 && tryCast(b, 0)) { /* casting */ }
+      else if (input.tech2 && tryCast(b, 1)) { /* casting */ }
       else if (input.attack && h.attackCd <= 0) startAttack(b);
+    } else if (h.state === "cast") {
+      const tech = h.cast.tech;
+      if (!h.cast.done && h.stateTime >= tech.windup) { h.cast.done = true; releaseTechnique(b, tech); }
+      if (h.cast.done && input.dodge && h.dodgeCd <= 0) startDodge(b, mv);
+      else if (h.stateTime >= tech.windup + tech.recovery) { h.state = "free"; h.cast = null; }
     } else if (h.state === "attack") {
       const a = hd.attack, t = h.stateTime;
       vx = mv.x * hd.speed * a.moveFactor; vy = mv.y * hd.speed * a.moveFactor;
@@ -107,6 +169,8 @@ CA.Combat = (function () {
       if (input.attack) h.queuedAttack = true;
       const afterActive = t >= a.windup + a.active;
       if (afterActive && input.dodge && h.dodgeCd <= 0) startDodge(b, mv);       // dodge cancels recovery
+      else if (afterActive && input.tech1 && tryCast(b, 0)) { /* cancel into a technique */ }
+      else if (afterActive && input.tech2 && tryCast(b, 1)) { /* cancel into a technique */ }
       else if (afterActive && h.queuedAttack && h.attackCd <= 0) startAttack(b); // chain the next swing
       else if (t >= a.windup + a.active + a.recovery) h.state = "free";
     } else if (h.state === "dodge") {
@@ -164,22 +228,24 @@ CA.Combat = (function () {
         kx: 0, ky: 0, state: "spawn", stateTime: 0,
         attackCd: b.rng.range(def.attack.cooldown[0], def.attack.cooldown[1]),
         dir: norm(h.x - x, h.y - y), strafe: b.rng.next() < 0.5 ? 1 : -1,
-        flash: 0, dead: false, deathTime: 0, lungeHit: false,
+        flash: 0, dead: false, deathTime: 0, lungeHit: false, fired: false,
       };
       b.enemies.push(e);
       b.events.push({ type: "spawn", x, y });
     });
   }
 
-  function hitEnemy(b, e, dmg, dir, knockback) {
+  function hitEnemy(b, e, dmg, dir, knockback, opts) {
+    const o = opts || {};
     e.hp -= dmg;
     e.flash = 0.09;
-    // Hyper armour: a crouching or leaping beast is not stopped by a hit.
-    const committed = e.state === "windup" || e.state === "lunge";
+    // Hyper armour: a crouching or leaping beast is not stopped by a hit,
+    // unless the technique breaks guard.
+    const committed = (e.state === "windup" || e.state === "lunge") && !o.breaksGuard;
     const kb = committed ? 0.25 : 1;
     e.kx += dir.x * knockback * kb; e.ky += dir.y * knockback * kb;
     if (!committed) { e.state = "stagger"; e.stateTime = 0; }
-    b.events.push({ type: "hit", x: e.x, y: e.y, dmg, dir });
+    b.events.push({ type: "hit", x: e.x, y: e.y, dmg, dir, accent: o.accent });
     if (e.hp <= 0) {
       e.dead = true;
       b.events.push({ type: "kill", x: e.x, y: e.y, dir });
@@ -237,7 +303,85 @@ CA.Combat = (function () {
     return { vx, vy };
   }
 
-  const AI = { lunger: updateLunger };
+  // "caster": keep a distance, raise a hand (telegraph), throw a Qi dart.
+  function updateCaster(b, e, dt) {
+    const h = b.hero, at = e.def.attack;
+    const dx = h.x - e.x, dy = h.y - e.y, d = len(dx, dy);
+    const toHero = norm(dx, dy);
+    let vx = 0, vy = 0;
+    e.attackCd -= dt;
+    switch (e.state) {
+      case "spawn":
+        if (e.stateTime > 0.5) { e.state = "approach"; e.stateTime = 0; }
+        break;
+      case "approach": {
+        e.dir = toHero;
+        const [near, far] = at.keepAway;
+        let ax = 0, ay = 0;
+        if (d < near) { ax = -toHero.x; ay = -toHero.y; }          // back off
+        else if (d > far) { ax = toHero.x; ay = toHero.y; }        // close in
+        ax += -toHero.y * e.strafe * 0.6; ay += toHero.x * e.strafe * 0.6;
+        const n = norm(ax, ay);
+        vx = n.x * e.def.speed; vy = n.y * e.def.speed;
+        if (e.attackCd <= 0 && d < at.range && h.state !== "dead") { e.state = "windup"; e.stateTime = 0; e.fired = false; }
+        break;
+      }
+      case "windup":
+        if (e.stateTime < at.windup * at.trackFor) e.dir = toHero;
+        if (e.stateTime >= at.windup) {
+          const p = at.projectile;
+          b.projectiles.push({
+            owner: "enemy", x: e.x + e.dir.x * 14, y: e.y + e.dir.y * 14 - 30,
+            vx: e.dir.x * p.speed, vy: e.dir.y * p.speed, r: p.radius, damage: p.damage,
+            travelled: 0, range: p.range, pierce: false, groundOffset: 30,
+          });
+          b.events.push({ type: "throw", x: e.x, y: e.y });
+          e.state = "recover"; e.stateTime = 0;
+        }
+        break;
+      case "recover":
+        if (e.stateTime >= at.recovery) {
+          e.state = "approach"; e.stateTime = 0;
+          e.attackCd = b.rng.range(at.cooldown[0], at.cooldown[1]);
+          if (b.rng.next() < 0.4) e.strafe *= -1;
+        }
+        break;
+      case "stagger":
+        if (e.stateTime >= e.def.staggerTime) { e.state = "approach"; e.stateTime = 0; }
+        break;
+    }
+    return { vx, vy };
+  }
+
+  const AI = { lunger: updateLunger, caster: updateCaster };
+
+  // Projectiles fly straight. Their (x, y) is in the air; the ground point
+  // under them (y + groundOffset) is used for hits, like everything else.
+  function updateProjectiles(b, dt) {
+    const h = b.hero, bd = b.bounds;
+    for (const p of b.projectiles) {
+      const step = len(p.vx, p.vy) * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.travelled += step;
+      const gy = p.y + p.groundOffset;
+      if (p.owner === "hero") {
+        for (const e of b.enemies) {
+          if (e.dead || p.hitIds.has(e.id)) continue;
+          if (len(e.x - p.x, e.y - gy) < e.r + p.r) {
+            p.hitIds.add(e.id);
+            hitEnemy(b, e, p.damage, norm(p.vx, p.vy), p.knockback, { accent: p.accent });
+            b.hitStop = Math.max(b.hitStop, p.hitStop);
+            if (!p.pierce) p.dead = true;
+          }
+        }
+      } else if (h.state !== "dead" && len(h.x - p.x, h.y - gy) < h.r + p.r) {
+        if (damageHero(b, p.damage, norm(p.vx, p.vy))) p.dead = true;
+      }
+      if (p.travelled > p.range || p.x < bd.x0 - 40 || p.x > bd.x1 + 40 || gy < bd.y0 - 40 || gy > bd.y1 + 40) p.dead = true;
+      if (p.dead) b.events.push({ type: "fizzle", x: p.x, y: p.y, owner: p.owner, accent: p.accent });
+    }
+    b.projectiles = b.projectiles.filter((p) => !p.dead);
+  }
 
   function updateEnemies(b, dt) {
     for (const e of b.enemies) {
@@ -275,10 +419,14 @@ CA.Combat = (function () {
     }
   }
 
+  // Keep inside the arena. Returns true if it hit an edge.
   function clamp(b, o) {
     const bd = b.bounds;
-    o.x = Math.max(bd.x0 + o.r, Math.min(bd.x1 - o.r, o.x));
-    o.y = Math.max(bd.y0 + o.r * 0.5, Math.min(bd.y1 - 2, o.y));
+    const x = Math.max(bd.x0 + o.r, Math.min(bd.x1 - o.r, o.x));
+    const y = Math.max(bd.y0 + o.r * 0.5, Math.min(bd.y1 - 2, o.y));
+    const hit = x !== o.x || y !== o.y;
+    o.x = x; o.y = y;
+    return hit;
   }
 
   // -------------------------------------------------------------- update
@@ -305,9 +453,13 @@ CA.Combat = (function () {
 
     updateHero(b, input, dt);
     updateEnemies(b, dt);
+    updateProjectiles(b, dt);
     separate(b);
     clamp(b, b.hero);
-    for (const e of b.enemies) clamp(b, e);
+    for (const e of b.enemies) {
+      // A charge ends when the beast slams into the edge of the arena.
+      if (clamp(b, e) && e.state === "lunge") { e.state = "recover"; e.stateTime = 0; }
+    }
   }
 
   return { create, update };
