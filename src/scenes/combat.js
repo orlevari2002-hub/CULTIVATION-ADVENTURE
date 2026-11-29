@@ -29,6 +29,7 @@ CA.Scenes.register("combat", (function () {
       techniques: eq,
       techMult: eq.map((id) => CA.Techniques.masteryMult(id)),
       known: CA.state.techniques.known,
+      realm: CA.state.hero.realm,
     });
     fallen = null;
     view = CA.CombatView.create();

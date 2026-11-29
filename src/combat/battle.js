@@ -15,7 +15,7 @@ CA.Combat = (function () {
     const hd = CA.Data.combat.hero;
     // techniques: the two equipped ids; techMult: mastery damage per slot;
     // known: technique ids already learned (so scrolls drop new ones).
-    const m = Object.assign({ hp: 1, dmg: 1, techniques: hd.techniques, techMult: [1, 1], known: [] }, mods);
+    const m = Object.assign({ hp: 1, dmg: 1, techniques: hd.techniques, techMult: [1, 1], known: [], realm: 0 }, mods);
     return {
       enc, bounds, mods: m,
       rng: CA.Rng.create(seed || encounterId),
@@ -102,13 +102,20 @@ CA.Combat = (function () {
         b.hitStop = Math.max(b.hitStop, tech.hitStop);
       }
     } else if (tech.kind === "projectile") {
-      b.projectiles.push({
-        owner: "hero", x: h.x + h.facing.x * 18, y: h.y + h.facing.y * 18 - 18,
-        vx: h.facing.x * tech.speed, vy: h.facing.y * tech.speed,
-        r: tech.radius, damage: dmg, knockback: tech.knockback,
-        pierce: tech.pierce, travelled: 0, range: tech.range,
-        hitIds: new Set(), accent: tech.accent, hitStop: tech.hitStop, groundOffset: 18,
-      });
+      // One shot, or a fan of `count` shots spread over `spread` radians.
+      const n = tech.count || 1;
+      const a0 = Math.atan2(h.facing.y, h.facing.x);
+      for (let i = 0; i < n; i++) {
+        const a = n === 1 ? a0 : a0 - tech.spread / 2 + (tech.spread * i) / (n - 1);
+        const dx = Math.cos(a), dy = Math.sin(a);
+        b.projectiles.push({
+          owner: "hero", x: h.x + dx * 18, y: h.y + dy * 18 - 18,
+          vx: dx * tech.speed, vy: dy * tech.speed,
+          r: tech.radius, damage: dmg, knockback: tech.knockback,
+          pierce: tech.pierce, travelled: 0, range: tech.range,
+          hitIds: new Set(), accent: tech.accent, hitStop: tech.hitStop, groundOffset: 18,
+        });
+      }
     } else if (tech.kind === "ward") {
       // A shell of Qi: no damage gets through; what strikes it recoils.
       h.wardUntil = b.time + tech.duration;
@@ -312,7 +319,8 @@ CA.Combat = (function () {
   // A technique scroll: one this hero doesn't know yet, from the area's
   // pool. If every one is known, it is a Spirit Stone instead.
   function dropScroll(b, x, y) {
-    const pool = (b.enc.scrollPool || []).filter((id) => b.mods.known.indexOf(id) < 0 && b.scrolls.indexOf(id) < 0);
+    const pool = (b.enc.scrollPool || []).filter((id) => b.mods.known.indexOf(id) < 0 && b.scrolls.indexOf(id) < 0 &&
+      (CA.Data.techniques[id].tier || 0) <= b.mods.realm);
     if (!pool.length) { gainLoot(b, "spirit_stone", 1, x, y); return; }
     const id = b.rng.pick(pool);
     b.scrolls.push(id);

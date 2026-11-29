@@ -84,7 +84,7 @@ CA.Data.encounters = {
     reward: { spirit_stone: 1 },   // for clearing every wave
     scrollChance: 0.5,             // chance of a scroll for clearing it, too
     // Scrolls that can be found here (techniques and cultivation methods).
-    scrollPool: ["tech_jade_ward", "tech_azure_step", "method_ember_lung", "method_still_water", "method_iron_marrow"],
+    scrollPool: ["tech_jade_ward", "tech_azure_step", "tech_ember_rain", "method_ember_lung", "method_still_water", "method_iron_marrow"],
     waves: [
       ["ash_wolf"],
       ["ash_wolf", "ash_wolf"],

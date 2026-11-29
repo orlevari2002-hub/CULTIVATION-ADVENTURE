@@ -173,9 +173,12 @@ numbers live in `data/realms.js`.
 
 **Endless growth.** Realms are data, so new realms *beyond* Unbroken Sky
 can be added later as the story reveals that the sky is not the limit.
-On top of that, the other power sources (body cultivation, technique
-mastery, item upgrades) have **no hard cap**, so there is always something
-to improve. Numbers will get big: see "Big numbers" in §9.
+On top of that, body cultivation and item upgrades have **no hard cap**, so
+there is always something to improve. **Techniques are different (user's
+decision):** each technique's mastery stops at a limit (5 levels for now),
+and techniques belong to realms (`tier`): higher realms unlock new,
+stronger techniques that fit them, so growth in techniques means finding
+better ones, not grinding one forever. Numbers will get big: see "Big numbers" in §9.
 
 ---
 
@@ -269,7 +272,8 @@ enemies with more complex attacks.
   committed.
 - **No real ending.** The aim is to keep getting stronger. No system may
   have a hard level cap in code; caps, if any, live in data and can be
-  raised later.
+  raised later. (Technique mastery has a cap per technique, in data: see
+  §4.)
 
 ---
 
@@ -601,3 +605,11 @@ passes. Each addition is mainly **new data**, following the rules above.
   learned at once; if all are known, a Spirit Stone instead. Mastery: each
   use in a fight trains it, level = floor(sqrt(uses/8)), +8% damage per
   level, no cap. Desktop keys in fights are still K / L for slots I / II.
+- 2026-11-29 — User decision: technique mastery is capped (5 levels,
+  `CA.Data.mastery.maxLevel`, per-technique `maxMastery`), and techniques
+  have a realm `tier`: scrolls only drop once the hero reaches that realm,
+  and a known technique of a higher tier can't be equipped yet. First tier-1
+  technique: Scattered Ember Rain (a fan of five embers; projectile `count`
+  / `spread`). The Techniques screen hides unknown higher-realm entries,
+  shows "needs <realm>" for locked ones, and pages the list when it doesn't
+  fit.

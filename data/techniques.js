@@ -6,9 +6,13 @@
 //   Effects: qiRate (x Qi flow), breath (x focused-breathing bonus),
 //   combat (x HP and damage in fights).
 // `desc` is shown in the Techniques screen (keep it to one short line).
+// `tier`: the realm (0 = Mortal Dust, 1 = Kindled Breath, ...) needed to use
+//   it. Its scroll only turns up once the hero has reached that realm.
+//   Stronger techniques belong to higher realms.
 CA.Data.techniques = {
   tech_ember_palm: {
     type: "active",
+    tier: 0,
     name: "Ember Palm",
     desc: "A close burst of fire-Qi. Breaks a beast's guard.",
     button: "Palm",
@@ -28,6 +32,7 @@ CA.Data.techniques = {
   },
   tech_severing_crescent: {
     type: "active",
+    tier: 0,
     name: "Severing Crescent",
     desc: "A flying blade of Qi that cuts through a line of foes.",
     button: "Arc",
@@ -48,6 +53,7 @@ CA.Data.techniques = {
   },
   tech_jade_ward: {
     type: "active",
+    tier: 0,
     name: "Jade Ward",
     desc: "A shell of Qi for a moment: blocks every blow and throws attackers back.",
     button: "Ward",
@@ -64,6 +70,7 @@ CA.Data.techniques = {
   },
   tech_azure_step: {
     type: "active",
+    tier: 0,
     name: "Azure Step",
     desc: "A flash of movement that cuts everything in its path.",
     button: "Step",
@@ -80,34 +87,63 @@ CA.Data.techniques = {
     hitStop: 0.04,
     assistRange: 200,
   },
+  tech_ember_rain: {
+    type: "active",
+    tier: 1,
+    name: "Scattered Ember Rain",
+    desc: "Five embers of Qi fanned out at once. Kindled Breath and above.",
+    button: "Rain",
+    accent: "red",
+    kind: "projectile",
+    count: 5,
+    spread: 0.9,          // radians between the outer embers
+    qiCost: 35,
+    cooldown: 5,
+    windup: 0.12,
+    recovery: 0.2,
+    speed: 480,
+    range: 340,
+    radius: 13,
+    damage: 22,
+    knockback: 220,
+    pierce: false,
+    hitStop: 0.05,
+    assistRange: 340,
+  },
 
   // ---- cultivation methods (passive) ----
   method_dust_road: {
     type: "method",
+    tier: 0,
     name: "Breath of the Dust Road",
     desc: "What every orphan learns: breathe, and endure.",
     effects: {},
   },
   method_ember_lung: {
     type: "method",
+    tier: 0,
     name: "Ember Lung Sutra",
     desc: "Qi flow +25%.",
     effects: { qiRate: 1.25 },
   },
   method_still_water: {
     type: "method",
+    tier: 0,
     name: "Still Water Canon",
     desc: "Qi flow +10%. Focused breathing gives double.",
     effects: { qiRate: 1.10, breath: 2 },
   },
   method_iron_marrow: {
     type: "method",
+    tier: 0,
     name: "Iron Marrow Breathing",
     desc: "Qi flow +10%. +15% HP and damage in fights.",
     effects: { qiRate: 1.10, combat: 1.15 },
   },
 };
 
-// Mastery: every use of an active technique in a fight trains it. No cap.
+// Mastery: every use of an active technique in a fight trains it, up to
+// maxLevel (a technique may set its own `maxMastery`). Real growth beyond
+// that comes from stronger techniques of higher realms (user's decision).
 // level = floor(sqrt(uses / usesPerLevel)); damage x (1 + damagePerLevel x level).
-CA.Data.mastery = { usesPerLevel: 8, damagePerLevel: 0.08 };
+CA.Data.mastery = { usesPerLevel: 8, damagePerLevel: 0.08, maxLevel: 5 };

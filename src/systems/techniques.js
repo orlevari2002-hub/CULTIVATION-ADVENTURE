@@ -18,8 +18,14 @@ CA.Techniques = (function () {
     return true;
   }
 
+  // Can the hero use it yet? (Techniques belong to realms.)
+  function unlocked(id) {
+    return CA.state.hero.realm >= (def(id).tier || 0);
+  }
+
   // Put a technique into slot 0 or 1; if it sits in the other slot, swap.
   function equip(id, slot) {
+    if (!unlocked(id)) return;
     const eq = st().equipped;
     const other = 1 - slot;
     if (eq[other] === id) eq[other] = eq[slot];
@@ -27,7 +33,7 @@ CA.Techniques = (function () {
   }
 
   function practise(id) {
-    if (knows(id) && def(id).type === "method") st().method = id;
+    if (knows(id) && unlocked(id) && def(id).type === "method") st().method = id;
   }
 
   function method() { return def(st().method) || def("method_dust_road"); }
@@ -38,18 +44,23 @@ CA.Techniques = (function () {
     return v === undefined ? 1 : v;
   }
 
+  function maxMastery(id) {
+    const m = def(id).maxMastery;
+    return m === undefined ? CA.Data.mastery.maxLevel : m;
+  }
   function masteryLevel(id) {
     const uses = st().uses[id] || 0;
-    return Math.floor(Math.sqrt(uses / CA.Data.mastery.usesPerLevel));
+    return Math.min(maxMastery(id), Math.floor(Math.sqrt(uses / CA.Data.mastery.usesPerLevel)));
   }
   function masteryMult(id) { return 1 + CA.Data.mastery.damagePerLevel * masteryLevel(id); }
-  // Uses still needed for the next level.
+  // Uses still needed for the next level (0 at the top).
   function toNextLevel(id) {
+    if (masteryLevel(id) >= maxMastery(id)) return 0;
     const lv = masteryLevel(id) + 1;
     return lv * lv * CA.Data.mastery.usesPerLevel - (st().uses[id] || 0);
   }
   function recordUse(id) { st().uses[id] = (st().uses[id] || 0) + 1; }
 
-  return { known, knows, learn, equip, practise, method, effect, masteryLevel, masteryMult, toNextLevel, recordUse,
+  return { known, knows, learn, equip, practise, method, effect, masteryLevel, maxMastery, masteryMult, toNextLevel, recordUse, unlocked,
     get equipped() { return st().equipped; } };
 })();
