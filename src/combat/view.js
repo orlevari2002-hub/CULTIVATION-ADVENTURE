@@ -46,7 +46,12 @@ CA.CombatView = (function () {
           }
           case "cast": banner = { name: ev.name, accent: ev.accent, t: 0 }; break;
           case "burst": add({ type: "burst", x: ev.x, y: ev.y, dir: ev.dir, range: ev.range, color: CA.Ink.accent(ev.accent), life: 0.45, seed: id }); break;
-          case "noqi": if (!effects.some((f) => f.noqi)) add({ noqi: true, ...{{ type: "number", x: ev.x, y: ev.y - 70, text: "not enough Qi", color: CA.Ink.tone(0.3), life: 0.7, small: true } }); break;
+          case "noqi":
+            // One message at a time, even if the button is tapped again and again.
+            if (!effects.some((f) => f.noqi)) {
+              add({ noqi: true, type: "number", x: ev.x, y: ev.y - 70, text: "not enough Qi", color: CA.Ink.tone(0.3), life: 0.7, small: true });
+            }
+            break;
           case "fizzle":
             add({ type: "puff", x: ev.x, y: ev.y, color: ev.owner === "hero" ? CA.Ink.accent(ev.accent) : CA.Ink.tone(0.2), life: 0.35, seed: id });
             break;

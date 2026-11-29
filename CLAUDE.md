@@ -375,7 +375,8 @@ not with huge flat values.
 
 - A `tests.html` page that runs plain-JS tests for the systems (cultivation
   math, breakthroughs, save migration) in the browser.
-- Before each commit: check the game starts and the new feature works, on a
+- Before each commit: run `node --check` on every script (a syntax error
+  breaks the whole game), then check the game starts and the new feature works, on a
   phone-sized portrait screen and a computer-sized one (headless browser,
   including a simple bot that plays the fight).
 - Progress reports to the user describe what changed in the game, not the
