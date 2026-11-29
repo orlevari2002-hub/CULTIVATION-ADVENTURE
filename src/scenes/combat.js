@@ -8,6 +8,7 @@ CA.Scenes.register("combat", (function () {
   let layoutAt = -1;
   let hintTime = 0;
   let runs = 0;
+  let fallen = null;
 
   function ensureLayout() {
     if (layoutAt === CA.Screen.resizeCount) return;
@@ -18,7 +19,11 @@ CA.Scenes.register("combat", (function () {
 
   function start() {
     ensureLayout();
-    battle = CA.Combat.create(ENCOUNTER, layout.bounds, "run" + runs++);
+    // An injured hero fights weaker (Shattered Breath, CLAUDE.md §7).
+    const inj = CA.Injury.active(CA.state.hero, Date.now());
+    const m = inj ? inj.combatMult : 1;
+    battle = CA.Combat.create(ENCOUNTER, layout.bounds, "run" + runs++, { hp: m, dmg: m });
+    fallen = null;
     view = CA.CombatView.create();
   }
 
@@ -38,6 +43,12 @@ CA.Scenes.register("combat", (function () {
     update(dt) {
       ensureLayout();
       hintTime += dt;
+      if (battle.result === "defeat" && !fallen) {
+        // Nothing is lost; the hero wakes up back at meditation, injured.
+        fallen = CA.Injury.apply(CA.state.hero, Date.now());
+        battle.fallen = fallen;
+        CA.Save.request();
+      }
       if (battle.result) {
         if (battle.resultTime > 0.8 &&
             (CA.Input.pressed("confirm") || CA.Input.pressed("attack") || CA.Input.pressed("tap"))) {

@@ -1,12 +1,13 @@
 // The game state: ONE plain, serializable object (CLAUDE.md §9).
-// Everything needed to restore the game lives in CA.state. Saving comes in
-// build step 4; for now a new game starts on each load.
+// Everything needed to restore the game lives in CA.state; CA.Save stores it.
+// Add new fields here with a default: old saves get them on load.
 CA.State = (function () {
   const VERSION = 1;
 
   function newGame() {
     return {
       version: VERSION,
+      savedAt: 0,             // ms; set on every save
       hero: {
         name: "Wen",          // default; the player will choose (CLAUDE.md §3)
         realm: 0,             // index into CA.Data.realms.list
@@ -14,6 +15,7 @@ CA.State = (function () {
         qi: 0,                // cultivation Qi in the current stage
         fails: 0,             // failed attempts at the current breakthrough
         backlashUntil: 0,     // time (ms) when breakthrough backlash ends
+        injury: null,         // { stacks, until } after falling in a fight
       },
     };
   }

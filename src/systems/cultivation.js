@@ -27,6 +27,8 @@ CA.Cultivation = (function () {
   function rate(hero, now) {
     let r = realm(hero).qiRate;
     if (backlashLeft(hero, now) > 0) r *= R().failure.backlashQiRate;
+    const inj = CA.Injury.active(hero, now);
+    if (inj) r *= inj.qiMult;
     return r;
   }
 
@@ -45,7 +47,7 @@ CA.Cultivation = (function () {
   }
 
   function canAttempt(hero, now) {
-    return isFull(hero) && hasNext(hero) && backlashLeft(hero, now) === 0;
+    return isFull(hero) && hasNext(hero) && backlashLeft(hero, now) === 0 && !CA.Injury.active(hero, now);
   }
 
   // Qi flows in. It stops at the cap: you must break through to go on.
@@ -97,6 +99,7 @@ CA.Cultivation = (function () {
       canAttempt: canAttempt(hero, now),
       hasNext: hasNext(hero),
       backlash: backlashLeft(hero, now),
+      injury: CA.Injury.active(hero, now),
     };
   }
 

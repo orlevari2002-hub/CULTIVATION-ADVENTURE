@@ -9,11 +9,13 @@ CA.Combat = (function () {
   const len = (x, y) => Math.hypot(x, y);
   const norm = (x, y) => { const l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; };
 
-  function create(encounterId, bounds, seed) {
+  // mods: { hp, dmg } multipliers from outside the fight (e.g. an injury).
+  function create(encounterId, bounds, seed, mods) {
     const enc = CA.Data.encounters[encounterId];
     const hd = CA.Data.combat.hero;
+    const m = Object.assign({ hp: 1, dmg: 1 }, mods);
     return {
-      enc, bounds,
+      enc, bounds, mods: m,
       rng: CA.Rng.create(seed || encounterId),
       time: 0,
       hitStop: 0,
@@ -28,7 +30,7 @@ CA.Combat = (function () {
       hero: {
         x: (bounds.x0 + bounds.x1) / 2,
         y: bounds.y0 + (bounds.y1 - bounds.y0) * 0.7,
-        r: hd.radius, hp: hd.hp, maxHp: hd.hp,
+        r: hd.radius, hp: Math.round(hd.hp * m.hp), maxHp: Math.round(hd.hp * m.hp),
         qi: hd.qiStart, maxQi: hd.qi,
         techniques: hd.techniques.slice(),  // slot 0 = tech1, slot 1 = tech2
         techCd: [0, 0],
@@ -237,6 +239,7 @@ CA.Combat = (function () {
 
   function hitEnemy(b, e, dmg, dir, knockback, opts) {
     const o = opts || {};
+    dmg = Math.max(1, Math.round(dmg * b.mods.dmg));
     e.hp -= dmg;
     e.flash = 0.09;
     // Hyper armour: a crouching or leaping beast is not stopped by a hit,

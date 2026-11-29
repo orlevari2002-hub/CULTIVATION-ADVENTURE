@@ -164,7 +164,7 @@ new major realm is a big event with a much higher risk (and gold accent).
 | 9 | **Unbroken Sky** | The highest realm anyone in this world knows of. |
 
 **Pacing: a game to play for years.** With idle meditation alone, clearing
-a realm takes about: Mortal Dust 4 min, Kindled Breath 30 min, River Vein
+a realm takes about: Mortal Dust 30 min (user's choice), Kindled Breath 1.5 h, River Vein
 3 h, Stone Foundation 1 day, Inner Sun 4 days, Severed Shadow 2 weeks,
 Mountain Sovereign 6 weeks, Heaven's Edge 4 months, Unbroken Sky 1 year
 (Qi rate ×3 per realm). The other power sources multiply the Qi rate and
@@ -248,9 +248,13 @@ enemies with more complex attacks.
 - All numbers are in data (`data/rules.js`), so the penalty can be tuned.
 - Idle Qi gained offline is applied at load time, with a cap (e.g. max 12
   hours) so that leaving the game closed is not better than playing.
-- Save format: one JSON object in `localStorage`, with a `version` field and
-  a **migration** function for each version change. Never break old saves
-  without a migration.
+- Save format: `CA.state` as one JSON object with `version` and `savedAt`,
+  and a **migration** function for each version change. Never break old
+  saves without a migration. Stored in the artifact's `db` (the player's own
+  private `data/users/<id>/save`, so it follows them between phone and
+  computer) with a `localStorage` copy as fallback; on load the newer copy
+  wins, and a newer save from the other device replaces the open game.
+  The page must be published with `capabilities: {db: {}, user: {}}`.
 
 ---
 
@@ -556,3 +560,17 @@ passes. Each addition is mainly **new data**, following the rules above.
   backdrop, different from the combat valley: a cliff ledge above a sea of
   clouds under a pale moon, a wind-bent pine, distant birds
   (`src/render/scenery.js`). Pacing re-tuned for years of play (see §4).
+- 2026-11-29 — User set realm 1 to take ~30 min (Kindled Breath raised to
+  ~1.5 h so each realm is longer than the last).
+- 2026-11-29 — **Step 4 done (save / load).** `src/core/save.js`: saves to
+  the artifact `db` (private per player, follows them across devices) plus a
+  localStorage copy; newer copy wins on load; a newer save from another
+  device replaces the open game; autosave every 30 s, on breakthroughs, on
+  falling, and when the app goes to the background. Offline catch-up
+  (capped at 12 h, simulated a minute at a time). "While you were away"
+  note on the meditation screen; red warning if saving is impossible.
+  Death rule: `src/systems/injury.js` + `data/rules.js` — Shattered Breath
+  (10 min +2/realm, stacks to 3 ×1.5 longer; Qi rate ×0.5/0.4/0.3; HP and
+  damage ×0.8/0.7/0.6; no breakthroughs; heals 3× faster while meditating).
+  The fall screen explains it. Note: offline Qi stops at the stage cap, so
+  long absences in early realms are partly wasted (by design for now).

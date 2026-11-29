@@ -22,5 +22,16 @@ CA.Format = (function () {
     return (neg ? "-" : "") + s;
   }
 
-  return { num };
+  // Seconds -> "2h 14m", "9m 05s", "40s", "3d 4h".
+  function duration(sec) {
+    sec = Math.max(0, Math.round(sec));
+    const d = Math.floor(sec / 86400), h = Math.floor(sec / 3600) % 24;
+    const m = Math.floor(sec / 60) % 60, s = sec % 60;
+    if (d) return d + "d " + h + "h";
+    if (h) return h + "h " + m + "m";
+    if (m) return m + "m " + String(s).padStart(2, "0") + "s";
+    return s + "s";
+  }
+
+  return { num, duration };
 })();

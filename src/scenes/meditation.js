@@ -16,6 +16,8 @@ CA.Scenes.register("meditation", (function () {
   const blooms = [];
   let rng = null;
   let moteTimer = 0;
+  let notice = null;           // { text, color, t, life } under the title
+  let welcomed = false;
 
   // Layout: everything is placed from the screen size so nothing overlaps,
   // whatever the shape of the window. Narrow screens stack (title, ring,
@@ -150,6 +152,7 @@ CA.Scenes.register("meditation", (function () {
     const hero = CA.state.hero;
     result = CA.Cultivation.attempt(hero, rng, Date.now());
     phase = "result"; phaseT = 0;
+    CA.Save.request();
     const L = layout();
     if (result.ok) {
       blooms.push({ x: L.cx, y: L.cy, color: CA.Ink.accent("gold"), t: 0, life: 1.6, seed: rng.int(1, 1e9), big: result.major });
@@ -251,12 +254,22 @@ CA.Scenes.register("meditation", (function () {
     CA.Text.body(ctx, "Qi " + CA.Format.num(Math.floor(st.qi)) + " / " + CA.Format.num(st.cap) +
       (st.full ? "" : "    +" + CA.Format.num(st.rate) + " per second"),
       L.cx, iy, { size: 20, align: "center", weight: 500, panel: true });
-    if (st.backlash > 0) {
+    if (st.injury) {
+      const roman = ["I", "II", "III"][st.injury.stacks - 1] || st.injury.stacks;
+      CA.Text.body(ctx, "Shattered Breath " + roman + ": healing, " + CA.Format.duration(st.injury.left) + " left",
+        L.cx, iy + 24, { size: 16, align: "center", color: CA.Ink.accent("red"), panel: true });
+    } else if (st.backlash > 0) {
       CA.Text.body(ctx, "Backlash: your breath is unsteady (" + Math.ceil(st.backlash) + "s)", L.cx, iy + 24,
-        { size: 16, align: "center", color: CA.Ink.accent("red") });
+        { size: 16, align: "center", color: CA.Ink.accent("red"), panel: true });
     } else if (!st.full) {
       const how = CA.Touch.enabled ? "Tap" : "Press Space";
       CA.Text.body(ctx, how + " at the top of each breath", L.cx, iy + 24, { size: 16, align: "center", alpha: 0.8, panel: true });
+    }
+    if (notice) {
+      CA.Text.body(ctx, notice.text, tx, L.titleY + 56, {
+        size: 16, align: "center", alpha: Math.min(1, (notice.life - notice.t) / 1.5), panel: true,
+        color: notice.color,
+      });
     }
     if (feedback) {
       CA.Text.body(ctx, feedback.text, L.cx, L.cy - L.ringR - 18 - feedback.t * 10,
@@ -268,6 +281,7 @@ CA.Scenes.register("meditation", (function () {
     const keys = !CA.Touch.enabled;
     let sub;
     if (!st.hasNext) sub = "the peak of the known world";
+    else if (st.injury) sub = "injured: " + CA.Format.duration(st.injury.left);
     else if (st.backlash > 0) sub = "wait " + Math.ceil(st.backlash) + "s";
     else if (!st.full) sub = "fill the circle first";
     else sub = Math.round(st.chance * 100) + "% chance" + (keys ? "  ·  B" : "");
@@ -307,6 +321,15 @@ CA.Scenes.register("meditation", (function () {
       CA.Touch.setJoystick(false);
       rng = rng || CA.Rng.create("breakthrough:" + Date.now());
       phase = "idle"; phaseT = 0;
+      // First time in after loading: say what happened while away.
+      if (!welcomed) {
+        welcomed = true;
+        if (CA.Save.status === "none") {
+          notice = { text: "Progress can't be saved here", color: CA.Ink.accent("red"), t: 0, life: 8 };
+        } else if (CA.Save.away >= 60) {
+          notice = { text: "While you were away (" + CA.Format.duration(CA.Save.away) + "), your Qi kept flowing", t: 0, life: 7 };
+        }
+      }
     },
 
     exit() {
@@ -321,6 +344,9 @@ CA.Scenes.register("meditation", (function () {
       const { brk, ven } = buttons(L, st);
 
       if (feedback) { feedback.t += dt; if (feedback.t > 1.4) feedback = null; }
+      if (notice) { notice.t += dt; if (notice.t > notice.life) notice = null; }
+      // Sitting in meditation mends the body faster.
+      CA.Injury.heal(CA.state.hero, dt, Date.now());
       for (const m of motes) m.t += dt;
       for (let i = motes.length - 1; i >= 0; i--) if (motes[i].t >= motes[i].life) motes.splice(i, 1);
       for (const bl of blooms) bl.t += dt;

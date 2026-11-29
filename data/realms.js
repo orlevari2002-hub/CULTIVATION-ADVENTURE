@@ -36,15 +36,15 @@ CA.Data.realms = {
   // Pacing: a game to play for years. Time to clear a whole realm with
   // nothing but idle meditation (Qi rate x3 per realm; Qi needed per realm
   // = qiBase x 7.07 over its 4 stages):
-  //   1 Mortal Dust ~4 min      4 Stone Foundation ~1 day    7 Mountain Sovereign ~6 weeks
-  //   2 Kindled Breath ~30 min  5 Inner Sun ~4 days          8 Heaven's Edge ~4 months
+  //   1 Mortal Dust ~30 min     4 Stone Foundation ~1 day    7 Mountain Sovereign ~6 weeks
+  //   2 Kindled Breath ~1.5 h   5 Inner Sun ~4 days          8 Heaven's Edge ~4 months
   //   3 River Vein ~3 h         6 Severed Shadow ~2 weeks    9 Unbroken Sky ~1 year
   // Adventure, techniques, items and body cultivation multiply the Qi rate
   // and speed this up; new realms past the ninth can be added later.
   list: [
-    { id: "mortal_dust",        name: "Mortal Dust",        qiBase: 35,         qiRate: 1,
+    { id: "mortal_dust",        name: "Mortal Dust",        qiBase: 255,        qiRate: 1,
       idea: "An ordinary human. The body is all there is." },
-    { id: "kindled_breath",     name: "Kindled Breath",     qiBase: 760,        qiRate: 3,
+    { id: "kindled_breath",     name: "Kindled Breath",     qiBase: 2290,       qiRate: 3,
       idea: "The first spark of Qi is felt and held." },
     { id: "river_vein",         name: "River Vein",         qiBase: 13700,      qiRate: 9,
       idea: "Qi flows through the meridians like a river." },

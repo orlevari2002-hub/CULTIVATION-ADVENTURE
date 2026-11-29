@@ -330,9 +330,16 @@ CA.CombatView = (function () {
       ctx.save();
       ctx.globalAlpha = k;
       CA.Text.title(ctx, title, L.W / 2, L.H * 0.45, { size, align: "center" });
+      if (b.fallen) {
+        const roman = ["I", "II", "III"][b.fallen.stacks - 1];
+        CA.Text.body(ctx, "Nothing is lost. You wake with Shattered Breath " + roman + " (" + Math.round(b.fallen.minutes) + " min):",
+          L.W / 2, L.H * 0.45 + 34, { size: 16, align: "center", color: CA.Ink.accent("red") });
+        CA.Text.body(ctx, "weaker in fights, slower Qi, no breakthroughs. Meditating heals faster.",
+          L.W / 2, L.H * 0.45 + 56, { size: 16, align: "center", alpha: 0.85 });
+      }
       if (b.resultTime > 0.8) {
         const hint = CA.Touch.enabled ? "Tap to " : "Press Enter to ";
-        CA.Text.body(ctx, hint + "return to meditation", L.W / 2, L.H * 0.45 + 40, { size: 18, align: "center", alpha: 0.8 });
+        CA.Text.body(ctx, hint + "return to meditation", L.W / 2, L.H * 0.45 + (b.fallen ? 92 : 40), { size: 18, align: "center", alpha: 0.8 });
       }
       ctx.restore();
     }
