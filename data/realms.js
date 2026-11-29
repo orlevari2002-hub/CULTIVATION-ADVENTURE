@@ -33,24 +33,32 @@ CA.Data.realms = {
     maxStreak: 4,         // ... up to this many
   },
 
+  // Pacing: a game to play for years. Time to clear a whole realm with
+  // nothing but idle meditation (Qi rate x3 per realm; Qi needed per realm
+  // = qiBase x 7.07 over its 4 stages):
+  //   1 Mortal Dust ~4 min      4 Stone Foundation ~1 day    7 Mountain Sovereign ~6 weeks
+  //   2 Kindled Breath ~30 min  5 Inner Sun ~4 days          8 Heaven's Edge ~4 months
+  //   3 River Vein ~3 h         6 Severed Shadow ~2 weeks    9 Unbroken Sky ~1 year
+  // Adventure, techniques, items and body cultivation multiply the Qi rate
+  // and speed this up; new realms past the ninth can be added later.
   list: [
-    { id: "mortal_dust",        name: "Mortal Dust",        qiBase: 40,     qiRate: 1.0,
+    { id: "mortal_dust",        name: "Mortal Dust",        qiBase: 35,         qiRate: 1,
       idea: "An ordinary human. The body is all there is." },
-    { id: "kindled_breath",     name: "Kindled Breath",     qiBase: 160,    qiRate: 2.6,
+    { id: "kindled_breath",     name: "Kindled Breath",     qiBase: 760,        qiRate: 3,
       idea: "The first spark of Qi is felt and held." },
-    { id: "river_vein",         name: "River Vein",         qiBase: 640,    qiRate: 6.5,
+    { id: "river_vein",         name: "River Vein",         qiBase: 13700,      qiRate: 9,
       idea: "Qi flows through the meridians like a river." },
-    { id: "stone_foundation",   name: "Stone Foundation",   qiBase: 2600,   qiRate: 16,
+    { id: "stone_foundation",   name: "Stone Foundation",   qiBase: 330000,     qiRate: 27,
       idea: "Qi hardens into a solid base. Long life begins." },
-    { id: "inner_sun",          name: "Inner Sun",          qiBase: 10500,  qiRate: 40,
+    { id: "inner_sun",          name: "Inner Sun",          qiBase: 3960000,    qiRate: 81,
       idea: "A burning core of Qi forms inside the body." },
-    { id: "severed_shadow",     name: "Severed Shadow",     qiBase: 42000,  qiRate: 100,
+    { id: "severed_shadow",     name: "Severed Shadow",     qiBase: 41600000,   qiRate: 243,
       idea: "The spirit can leave the body for a short time." },
-    { id: "mountain_sovereign", name: "Mountain Sovereign", qiBase: 170000, qiRate: 250,
+    { id: "mountain_sovereign", name: "Mountain Sovereign", qiBase: 374000000,  qiRate: 729,
       idea: "Qi shapes the land around the cultivator." },
-    { id: "heavens_edge",       name: "Heaven's Edge",      qiBase: 690000, qiRate: 620,
+    { id: "heavens_edge",       name: "Heaven's Edge",      qiBase: 3200000000, qiRate: 2187,
       idea: "Touching the laws of heaven itself." },
-    { id: "unbroken_sky",       name: "Unbroken Sky",       qiBase: 2800000, qiRate: 1550,
+    { id: "unbroken_sky",       name: "Unbroken Sky",       qiBase: 29300000000, qiRate: 6561,
       idea: "The highest realm anyone in this world knows of." },
   ],
 };

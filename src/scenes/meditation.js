@@ -1,6 +1,6 @@
 // Meditation (build plan step 3): the idle heart of the game.
 //
-// The hero sits before the mountains. Qi flows in on its own (also during
+// The hero sits on a cliff ledge above the clouds. Qi flows in on its own (also during
 // fights). An ink ring (an ensō) fills as the stage fills; when it is full,
 // the player may try to break through. Tapping at the top of each breath
 // ("focused breathing") gives extra Qi.
@@ -17,34 +17,95 @@ CA.Scenes.register("meditation", (function () {
   let rng = null;
   let moteTimer = 0;
 
-  const getBackdrop = CA.Ink.cached(() => {
-    const W = CA.Screen.W, H = CA.Screen.H, portrait = CA.Screen.portrait;
-    const paper = CA.Ink.makeLayer(0, 0, W, H, (ctx) => CA.Ink.paper(ctx, W, H, "med-paper"));
-    const mountains = CA.Ink.buildMountains({
-      seed: "med-mountains", count: 5,
-      top: portrait ? 0.16 : 0.22, bottom: portrait ? 0.62 : 0.78,
-      peakBack: H * (portrait ? 0.2 : 0.3), peakFront: H * (portrait ? 0.14 : 0.2),
-    });
-    return { paper, mountains };
-  });
-
+  // Layout: everything is placed from the screen size so nothing overlaps,
+  // whatever the shape of the window. Narrow screens stack (title, ring,
+  // Qi text, buttons); wide ones put the buttons in a column on the right.
   function layout() {
-    const W = CA.Screen.W, H = CA.Screen.H, portrait = CA.Screen.portrait;
-    const L = { W, H, portrait };
-    if (portrait) {
-      L.cx = W / 2; L.cy = H * 0.56; L.ringR = Math.min(W * 0.36, 160);
-      const bw = Math.min(210, (W - 48) / 2);
-      L.breakBtn = { x: W / 2 - bw / 2 - 8, y: H - 46, w: bw, h: 58 };
-      L.ventureBtn = { x: W / 2 + bw / 2 + 8, y: H - 46, w: bw, h: 58 };
-      L.titleY = 64;
+    const W = CA.Screen.W, H = CA.Screen.H;
+    const L = { W, H, stacked: W < 700 };
+    const top = 100 + 24; // title + subtitle + room for breath feedback
+    let areaW;
+    if (L.stacked) {
+      const bw = Math.min(210, (W - 40) / 2);
+      const by = H - 16 - 29;
+      L.breakBtn = { x: W / 2 - bw / 2 - 6, y: by, w: bw, h: 58 };
+      L.ventureBtn = { x: W / 2 + bw / 2 + 6, y: by, w: bw, h: 58 };
+      L.infoY = by - 29 - 44;
+      L.cx = W / 2;
+      areaW = W;
     } else {
-      L.cx = W * 0.4; L.cy = H * 0.55; L.ringR = Math.min(H * 0.24, 130);
-      L.breakBtn = { x: W - 120, y: H * 0.5, w: 200, h: 58 };
-      L.ventureBtn = { x: W - 120, y: H * 0.5 + 74, w: 200, h: 58 };
-      L.titleY = 52;
+      const colX = W - 130;
+      L.breakBtn = { x: colX, y: H / 2 - 37, w: 210, h: 58 };
+      L.ventureBtn = { x: colX, y: H / 2 + 37, w: 210, h: 58 };
+      L.infoY = H - 52;
+      L.cx = (W - 260) / 2 + 10;
+      areaW = W - 260;
     }
+    const areaBottom = L.infoY - 30;
+    L.ringR = Math.max(50, Math.min((areaBottom - top) / 2, areaW * 0.42, 200));
+    // On tall screens sit a little above the middle, leaving room below for
+    // the cliff falling away into the clouds.
+    L.cy = top + Math.min((areaBottom - top) / 2, L.ringR + (areaBottom - top - 2 * L.ringR) * 0.3);
+    L.seatY = L.cy + L.ringR * 0.5;
+    L.titleX = L.cx;
+    L.titleY = 58;
     return L;
   }
+
+  // The meditation backdrop: a cliff ledge above a sea of clouds, under a
+  // pale moon, with a wind-bent pine. (Combat happens down in the valleys.)
+  const getBackdrop = CA.Ink.cached(() => {
+    const L = layout();
+    const W = L.W, H = L.H;
+    const sky = CA.Ink.makeLayer(0, 0, W, H, (ctx) => {
+      CA.Ink.paper(ctx, W, H, "med-paper");
+      // Dusk: the sky is a little darker high up.
+      const g = ctx.createLinearGradient(0, 0, 0, H * 0.7);
+      g.addColorStop(0, CA.Ink.tone(0.55, 0.22));
+      g.addColorStop(1, CA.Ink.tone(0.55, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      CA.Ink.moon(ctx, L.cx, L.cy - L.ringR * 0.05, L.ringR * 0.8);
+    });
+    // Far peaks poking out of the clouds, below eye level.
+    const peaks = CA.Ink.buildMountains({
+      seed: "med-peaks", count: 3,
+      top: (L.seatY - L.ringR * 0.35) / H, bottom: Math.min(0.97, (L.seatY + L.ringR * 0.5) / H),
+      peakBack: L.ringR * 0.55, peakFront: L.ringR * 0.45,
+    });
+    const front = CA.Ink.makeLayer(0, 0, W, H, (ctx) => {
+      CA.Ink.cloudBand(ctx, -50, W + 50, L.seatY - L.ringR * 0.25, 26, "cloud1", 0.75);
+      CA.Ink.cloudBand(ctx, -50, W + 50, L.seatY + L.ringR * 0.25, 34, "cloud2", 0.9);
+      if (H - L.seatY > L.ringR * 1.6) CA.Ink.cloudBand(ctx, -50, W + 50, L.seatY + L.ringR * 1.1, 40, "cloud3", 0.85);
+      // Birds far off in the evening sky.
+      CA.Ink.birds(ctx, L.cx + L.ringR * 1.1, Math.max(130, L.cy - L.ringR * 1.1), 3, "birds");
+      // The ledge: rises from the left edge to the hero's seat, drops away,
+      // then the cliff face slants back down to the lower left.
+      const sx = L.cx, sy = L.seatY, depth = H - sy;
+      const outline = [
+        { x: -10, y: sy + L.ringR * 0.25 },
+        { x: sx - L.ringR * 0.9, y: sy + 14 },
+        { x: sx - 60, y: sy + 2 },
+        { x: sx + 40, y: sy },
+        { x: sx + 70, y: sy + 10 },
+        { x: sx + 90, y: sy + Math.min(60, depth * 0.3) },
+        { x: sx + 70, y: sy + depth * 0.5 },
+        { x: sx - 10, y: sy + depth * 0.8 },
+        { x: sx - 90, y: H + 10 },
+      ];
+      CA.Ink.cliff(ctx, outline, H + 10, "ledge");
+      // The pine grows from the cliff on the left and leans out over the void.
+      const px = Math.max(30, sx - L.ringR * 1.05);
+      CA.Ink.pine(ctx, px, sy + 12, Math.min(L.ringR * 1.7, H * 0.5), 0.55, "pine");
+    });
+    // On tall screens a second, nearer range shows far below the ledge.
+    const low = H - L.seatY > L.ringR * 1.6 ? CA.Ink.buildMountains({
+      seed: "med-low", count: 2,
+      top: (L.seatY + L.ringR * 0.9) / H, bottom: 0.99,
+      peakBack: L.ringR * 0.6, peakFront: L.ringR * 0.5,
+    }) : [];
+    return { sky, peaks, low, front };
+  });
 
   function breathState() {
     const B = CA.Data.realms.breath;
@@ -181,21 +242,21 @@ CA.Scenes.register("meditation", (function () {
   }
 
   function drawInfo(ctx, L, st) {
-    const tx = L.portrait ? L.W / 2 : L.cx;
+    const tx = L.titleX;
     CA.Text.title(ctx, st.realmName, tx, L.titleY, { size: Math.min(44, L.W / 10), align: "center" });
     CA.Text.body(ctx, st.stageName + " stage  ·  realm " + st.realmNumber + " of " + CA.Data.realms.list.length,
       tx, L.titleY + 30, { size: 18, align: "center", alpha: 0.8 });
 
-    const iy = L.cy + L.ringR + 36;
+    const iy = L.infoY;
     CA.Text.body(ctx, "Qi " + CA.Format.num(Math.floor(st.qi)) + " / " + CA.Format.num(st.cap) +
       (st.full ? "" : "    +" + CA.Format.num(st.rate) + " per second"),
       L.cx, iy, { size: 20, align: "center", weight: 500, panel: true });
     if (st.backlash > 0) {
-      CA.Text.body(ctx, "Backlash: your breath is unsteady (" + Math.ceil(st.backlash) + "s)", L.cx, iy + 26,
+      CA.Text.body(ctx, "Backlash: your breath is unsteady (" + Math.ceil(st.backlash) + "s)", L.cx, iy + 24,
         { size: 16, align: "center", color: CA.Ink.accent("red") });
     } else if (!st.full) {
       const how = CA.Touch.enabled ? "Tap" : "Press Space";
-      CA.Text.body(ctx, how + " at the top of each breath to gather more", L.cx, iy + 26, { size: 16, align: "center", alpha: 0.6 });
+      CA.Text.body(ctx, how + " at the top of each breath", L.cx, iy + 24, { size: 16, align: "center", alpha: 0.8, panel: true });
     }
     if (feedback) {
       CA.Text.body(ctx, feedback.text, L.cx, L.cy - L.ringR - 18 - feedback.t * 10,
@@ -292,8 +353,10 @@ CA.Scenes.register("meditation", (function () {
       const bd = getBackdrop();
       const hero = CA.state.hero;
       const st = CA.Cultivation.status(hero, Date.now());
-      CA.Ink.drawLayer(ctx, bd.paper);
-      CA.Ink.drawMountains(ctx, bd.mountains, Math.sin(time * 0.05) * 30);
+      CA.Ink.drawLayer(ctx, bd.sky);
+      CA.Ink.drawMountains(ctx, bd.peaks, Math.sin(time * 0.05) * 20);
+      CA.Ink.drawMountains(ctx, bd.low, Math.sin(time * 0.05) * 30);
+      CA.Ink.drawLayer(ctx, bd.front);
 
       // During an attempt the world dims, as if holding its breath.
       if (phase === "attempt") {
@@ -303,9 +366,7 @@ CA.Scenes.register("meditation", (function () {
 
       drawRing(ctx, L, st);
       drawMotes(ctx, L);
-      // A flat stone to sit on.
-      CA.Ink.blot(ctx, L.cx, L.cy + L.ringR * 0.5, 34, { color: CA.Ink.tone(0.55), alpha: 0.5, seed: "stone", rough: 0.2 });
-      CA.Ink.seated(ctx, L.cx, L.cy + L.ringR * 0.5, { size: L.portrait ? 1.15 : 1, breath: breathState().value });
+      CA.Ink.seated(ctx, L.cx, L.seatY, { size: Math.max(0.8, Math.min(1.2, L.ringR / 130)), breath: breathState().value });
       drawBlooms(ctx);
 
       drawInfo(ctx, L, st);

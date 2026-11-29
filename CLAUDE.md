@@ -163,6 +163,14 @@ new major realm is a big event with a much higher risk (and gold accent).
 | 8 | **Heaven's Edge** | Touching the laws of heaven itself. |
 | 9 | **Unbroken Sky** | The highest realm anyone in this world knows of. |
 
+**Pacing: a game to play for years.** With idle meditation alone, clearing
+a realm takes about: Mortal Dust 4 min, Kindled Breath 30 min, River Vein
+3 h, Stone Foundation 1 day, Inner Sun 4 days, Severed Shadow 2 weeks,
+Mountain Sovereign 6 weeks, Heaven's Edge 4 months, Unbroken Sky 1 year
+(Qi rate ×3 per realm). The other power sources multiply the Qi rate and
+shorten this, so there is always something to do besides waiting. The
+numbers live in `data/realms.js`.
+
 **Endless growth.** Realms are data, so new realms *beyond* Unbroken Sky
 can be added later as the story reveals that the sky is not the limit.
 On top of that, the other power sources (body cultivation, technique
@@ -276,6 +284,10 @@ enemies with more complex attacks.
     half, action buttons bottom-right in ink style. Each scene chooses its
     buttons. On a computer the keyboard is used (WASD, J, Space, K, L, Enter).
   - Text is never smaller than 16 logical units (about 13 CSS px on a phone).
+  - **Layouts are computed from the screen size** (stacked on narrow screens,
+    a button column on wide ones), never from fixed fractions that assume a
+    tall phone. Test at least: phone portrait, near-square (the Claude app's
+    side panel), and wide.
   - No hover-only UI, no right-click, no scrolling or pinch-zoom.
 - **Procedural ink-wash art drawn in code** (see "Art direction" in §2).
   Canvas 2D paths, gradients, `globalAlpha` and blend modes. No sprite
@@ -538,3 +550,9 @@ passes. Each addition is mainly **new data**, following the rules above.
   Ash Valley; after the fight you return to meditation. Menu buttons work by
   tap or mouse click (`src/ui/buttons.js`). Numbers shown via
   `CA.Format.num`. Not yet: saving (step 4), rewards from fights (step 5).
+- 2026-11-29 — Meditation fixes after user feedback: buttons and Qi text
+  overlapped on a near-square screen (layout assumed a tall phone). Layout
+  is now computed from the space (stacked / button column). New meditation
+  backdrop, different from the combat valley: a cliff ledge above a sea of
+  clouds under a pale moon, a wind-bent pine, distant birds
+  (`src/render/scenery.js`). Pacing re-tuned for years of play (see §4).
