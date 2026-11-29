@@ -38,6 +38,35 @@ breakthroughs). Neither one should be enough by itself.
 - Tone: serious and grim, with small moments of warmth (a mentor, a friend).
   It is not a comedy, and it is not edgy for its own sake.
 
+### Art direction: ink-wash (sumi-e) inspired, drawn in code
+
+**Not pixel art.** The look is inspired by East Asian ink-wash painting and is
+**drawn entirely in code** on the canvas (no sprite sheets).
+
+- **Paper background.** Warm off-white rice-paper tone with subtle grain and
+  fibres. Darker "night" scenes use dark paper and light ink, not pure black.
+- **Layered misty mountains.** Several parallax layers of brush-painted
+  ridges, each one paler toward the back, with mist bands between them.
+  This is the signature image of the game.
+- **Brush-stroke shapes.** Everything is made of strokes with varying width,
+  tapered ends, slight wobble and "dry brush" breaks — no clean vector lines,
+  no hard rectangles in the final art.
+- **Ink shades, not colours.** The palette is ink black → many greys → paper.
+  Depth and importance come from ink density (dark = near / important,
+  pale = far / background).
+- **Stylized silhouette characters.** Hero, people and spirit beasts are
+  strong dark silhouettes with a few expressive strokes (robe, hair, weapon).
+  Readability in combat comes from the silhouette and the pose, not from
+  detail. Enemy wind-ups must be clear in silhouette.
+- **One strong accent colour: red / gold.** Used *only* for what matters:
+  Qi techniques and their effects, breakthroughs, inheritances, critical
+  hits, key story moments, and important UI (e.g. a red seal stamp). If
+  everything is coloured, nothing is — keep it rare.
+- **UI** looks like part of the painting: brush-stroke bars, scroll-like
+  panels, a seal stamp for confirmations.
+- **Motion.** Ink spreads and fades: hits leave splashes that dry away,
+  techniques bloom like ink in water, scene transitions as ink washes.
+
 ---
 
 ## 3. The hero
@@ -165,8 +194,12 @@ result`) so that the rest of the game doesn't care which version is used.
 ### Platform
 
 - **Single-page browser game**: HTML + plain JavaScript + `<canvas>`.
-- **Pixel art.** Low internal resolution (e.g. 320×180 or 480×270), scaled up
-  with integer scaling and `image-rendering: pixelated`. No smoothing.
+- **Procedural ink-wash art drawn in code** (see "Art direction" in §2).
+  Canvas 2D paths, gradients, `globalAlpha` and blend modes. No sprite
+  sheets, so almost no image assets.
+- **Resolution.** The game uses a fixed *logical* size (e.g. 1280×720) and
+  the canvas is scaled to fit the window, keeping the aspect ratio, at the
+  real device resolution (`devicePixelRatio`) so strokes stay smooth.
 - **Runs locally**: open `index.html` by double-clicking it. **No build step,
   no npm, no server required.**
 
@@ -196,10 +229,13 @@ src/
   combat/             combat interface + real-time implementation
   scenes/             title, meditation (idle), world map, exploration, combat, menus
   ui/                 HUD, panels, text boxes
+  render/             ink toolkit: brush strokes, ink splashes, paper, mountains, mist,
+                      silhouettes, accent effects, layer cache
 data/                 realms.js, techniques.js, items.js, enemies.js, regions.js, story/...
+                      (visual look of enemies/regions is also data: shape + brush params)
 assets/
-  sprites/            pixel art PNGs (loaded with <img>, which works on file://)
   audio/
+  fonts/              vendored fonts, if any (no CDN)
 docs/                 longer design notes, story bible, balance notes
 tools/                optional helper scripts (not needed to play)
 ```
@@ -223,6 +259,22 @@ tools/                optional helper scripts (not needed to play)
 - No external libraries unless clearly worth it; if added, they are vendored
   into the repo (no CDN, so the game works offline).
 
+### Rendering rules for the ink style
+
+- **All drawing goes through `src/render/`** (e.g. `CA.Ink.stroke`,
+  `CA.Ink.splash`, `CA.Ink.mountains`). Scenes describe *what* to draw;
+  the ink toolkit decides *how* it looks. This keeps the style consistent and
+  lets us restyle in one place.
+- **Brush wobble uses seeded randomness**, so a shape looks the same every
+  frame (no flickering) unless it is meant to move.
+- **Cache static layers.** Paper, mountains and mist are drawn once to
+  offscreen canvases and reused; only redraw on resize or scene change.
+  Only characters and effects are drawn every frame.
+- **Accent colour is a named constant** (`CA.Ink.ACCENT`, red / gold) and is
+  used only for the cases listed in §2. Everything else uses ink tones.
+- **Performance target:** 60 FPS on an ordinary laptop. If a brush effect is
+  too slow, cache it or simplify it — feel in combat beats pretty strokes.
+
 ### Testing
 
 - A `tests.html` page that runs plain-JS tests for the systems (cultivation
@@ -237,9 +289,14 @@ Each step ends with something **playable** and a commit. Don't start a step
 before the previous one works.
 
 ### Phase 0 — Foundations
-0. **Skeleton.** `index.html`, canvas with pixel scaling, the `CA` namespace,
-   fixed-timestep loop, input (keyboard), a simple scene manager, debug
-   overlay (FPS). *Playable:* a square you can move on screen.
+0. **Skeleton.** `index.html`, canvas scaled to fit the window (logical
+   resolution + `devicePixelRatio`), the `CA` namespace, fixed-timestep loop,
+   input (keyboard), a simple scene manager, debug overlay (FPS).
+   *Playable:* a shape you can move on screen.
+0b. **Ink toolkit, first version.** Paper background, one brush-stroke
+   function, layered misty mountains (cached), a simple silhouette figure,
+   the accent colour. *Visible:* the moving figure in front of ink
+   mountains on paper. This sets the look early, before combat.
 
 ### Phase 1 — Smallest playable version (the core loop)
 1. **Combat prototype (Plan A test).** One arena; hero with move, dodge
@@ -273,8 +330,9 @@ before the previous one works.
     with enemies, chests and exits.
 11. **Hidden caves and inheritances.** Secret entrances, a small trial or
     puzzle, a unique reward.
-12. **Pixel art pass 1.** Replace placeholder shapes with real sprites for
-    the hero, 3 enemies and one region's tiles.
+12. **Ink art pass 1.** Polish the ink toolkit: better hero and enemy
+    silhouettes with poses/animation, ink-splash hits, technique effects in
+    the accent colour, ink-wash scene transitions, one region fully painted.
 
 ### Phase 4 — Story and people
 13. **Dialogue / story system.** Text boxes, simple choices, story flags,
@@ -294,7 +352,8 @@ passes. Each addition is mainly **new data**, following the rules above.
 
 - Work in small, playable steps. Commit after each one.
 - Keep this file up to date: decisions, the build plan status, open questions.
-- Placeholder art (colored rectangles) is fine until Phase 3.
+- Simple ink placeholders (plain silhouettes, basic strokes) are fine until
+  Phase 3. Even placeholders follow the palette: ink tones + accent only.
 - When in doubt about a design question, ask — don't invent big lore or
   systems without checking.
 
@@ -304,9 +363,13 @@ passes. Each addition is mainly **new data**, following the rules above.
 - Final realm names and how many realms.
 - Rough length of a play session we're aiming for (idle check-ins vs long
   sessions).
-- Internal resolution: 320×180 or 480×270? (decide in step 0)
+- Accent colour: red only, gold only, or both (e.g. red for combat
+  techniques, gold for breakthroughs / inheritances)?
+- Text font: a vendored brush-style font, or a clean font for readability?
 - Hero's name.
 
 ## 13. Progress log
 
 - 2026-11-29 — Design document created. No game code yet. Next: step 0.
+- 2026-11-29 — Art style changed from pixel art to ink-wash (sumi-e)
+  inspired art drawn in code. Added step 0b (ink toolkit).
