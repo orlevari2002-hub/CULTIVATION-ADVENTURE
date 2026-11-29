@@ -36,10 +36,12 @@ CA.Debug = (function () {
       ctx.save();
       ctx.font = "14px monospace";
       ctx.textBaseline = "top";
+      // Top right, so it doesn't cover titles (which sit top left).
+      const x = CA.Screen.W - 268;
       ctx.fillStyle = "rgba(20, 18, 16, 0.6)";
-      ctx.fillRect(8, 8, 260, 10 + all.length * 18);
+      ctx.fillRect(x, 8, 260, 10 + all.length * 18);
       ctx.fillStyle = "#e8e0cf";
-      all.forEach((t, i) => ctx.fillText(t, 14, 14 + i * 18));
+      all.forEach((t, i) => ctx.fillText(t, x + 6, 14 + i * 18));
       ctx.restore();
     }
     lines.length = 0;

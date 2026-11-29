@@ -450,7 +450,8 @@ passes. Each addition is mainly **new data**, following the rules above.
 - Exact balance numbers (Qi rates, breakthrough chances, injury
   duration) — decided by playing, step by step.
 - Body cultivation tiers: names and count (decide in step 8).
-- Fine-tuning the accent hex values and the two fonts on screen (step 0b).
+- Firefox check of fonts on `file://` (only Chromium was available for
+  testing in step 0b).
 
 ## 13. Progress log
 
@@ -471,3 +472,13 @@ passes. Each addition is mainly **new data**, following the rules above.
   with render interpolation, debug overlay. Sandbox scene: a circle you
   move with WASD/arrows. Tested on `file://` in headless Chromium.
   Next: step 0b (ink toolkit).
+- 2026-11-29 — **Step 0b done.** Ink toolkit in `src/render/`: palette
+  (`CA.Ink.PALETTE`, `tone()`, `accent()`), brush stroke with taper, wobble,
+  ragged edges and dry-brush streaks (`CA.Ink.stroke`, `CA.Ink.blot`),
+  cached layers, rice paper, 5-layer parallax mountains with mist,
+  silhouette figure with walk cycle, red seal stamp, two-font text helpers
+  (`CA.Text.title / body`). Seeded RNG in `src/core/rng.js`. Fonts vendored
+  in `assets/fonts/` with their OFL licences; they load on `file://` in
+  Chromium. Accent hex values and both fonts kept as planned after seeing
+  them on the paper (swatches show with the debug overlay).
+  Next: step 1 (combat prototype).

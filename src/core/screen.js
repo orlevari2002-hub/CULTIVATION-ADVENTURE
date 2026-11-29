@@ -11,6 +11,9 @@ CA.Screen = (function () {
   let ctx = null;
   let scale = 1;   // logical units -> CSS pixels
   let dpr = 1;
+  // Goes up by one on every resize. Cached layers compare against it to know
+  // when they must be redrawn at the new resolution.
+  let resizeCount = 0;
 
   function init(canvasEl) {
     canvas = canvasEl;
@@ -34,6 +37,7 @@ CA.Screen = (function () {
 
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
+    resizeCount++;
   }
 
   // Call at the start of every frame: after this, draw in logical units.
@@ -49,5 +53,8 @@ CA.Screen = (function () {
     get ctx() { return ctx; },
     get canvas() { return canvas; },
     get scale() { return scale; },
+    // Real device pixels per logical unit.
+    get pixelScale() { return scale * dpr; },
+    get resizeCount() { return resizeCount; },
   };
 })();
