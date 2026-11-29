@@ -350,6 +350,9 @@ tools/                optional helper scripts (not needed to play)
   picks a font by itself. Wait for fonts to load (`document.fonts.ready`)
   before drawing text to the canvas. Check in step 0b that local fonts load
   when opened via `file://` in Chrome and Firefox.
+- **Cached layers are drawn 1:1 on whole device pixels** (`CA.Ink.drawLayer`
+  fast path): build them at `CA.Screen.pixelScale`. Scaled or sub-pixel
+  `drawImage` was measured ~5–10x slower (47 ms → 10 ms per frame at 2x DPR).
 - **Performance target:** 60 FPS on an ordinary laptop. If a brush effect is
   too slow, cache it or simplify it — feel in combat beats pretty strokes.
 

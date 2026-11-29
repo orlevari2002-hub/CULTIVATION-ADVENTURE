@@ -17,11 +17,24 @@ CA.Ink.makeLayer = function (x, y, w, h, drawFn, opts) {
   const ctx = canvas.getContext("2d");
   ctx.setTransform(res, 0, 0, res, -x * res, -y * res);
   drawFn(ctx);
-  return { canvas, x, y, w, h };
+  return { canvas, x, y, w, h, res };
 };
 
+// Fast path: when the layer's resolution matches the current transform (no
+// rotation, same scale), copy it 1:1 to whole device pixels. Scaled or
+// sub-pixel drawImage is MUCH slower (measured ~10x in software rendering),
+// and parallax layers move every frame, so this matters.
 CA.Ink.drawLayer = function (ctx, layer, dx, dy) {
-  ctx.drawImage(layer.canvas, layer.x + (dx || 0), layer.y + (dy || 0), layer.w, layer.h);
+  const lx = layer.x + (dx || 0), ly = layer.y + (dy || 0);
+  const m = ctx.getTransform();
+  if (m.b === 0 && m.c === 0 && Math.abs(m.a - layer.res) < 1e-6 && Math.abs(m.d - layer.res) < 1e-6) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(layer.canvas, Math.round(m.a * lx + m.e), Math.round(m.d * ly + m.f));
+    ctx.restore();
+  } else {
+    ctx.drawImage(layer.canvas, lx, ly, layer.w, layer.h);
+  }
 };
 
 // A value that is rebuilt only when the screen was resized.

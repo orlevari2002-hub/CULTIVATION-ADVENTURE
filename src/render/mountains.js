@@ -18,7 +18,8 @@ CA.Ink = CA.Ink || {};
       count: 5,
       top: 0.40,      // foot line of the back layer (fraction of screen height)
       bottom: 0.86,   // foot line of the front layer
-      resolution: Math.min(CA.Screen.pixelScale, 1.5), // soft art: no need for full res
+      // Same as the screen, so drawLayer can use its fast 1:1 path.
+      resolution: CA.Screen.pixelScale,
     }, opts);
     const W = CA.Screen.W, H = CA.Screen.H;
     const rng = CA.Rng.create(o.seed);
