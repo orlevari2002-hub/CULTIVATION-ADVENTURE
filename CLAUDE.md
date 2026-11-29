@@ -639,3 +639,10 @@ passes. Each addition is mainly **new data**, following the rules above.
   ×1.5/realm, strike ×1.04/×1.3, damage taken ×0.98/×0.88. Fights show
   "Body tempered" when a stage is reached and "body +N" on the end screen.
   Meditation's top bar is now Techniques · Body · Gear.
+- 2026-11-29 — **Step 9 done (damaged meridians).** `data/meridians.js`,
+  `hero.meridians = "damaged"`: Qi flow ×0.6 and breakthroughs −10 points
+  (minor 75%, major 45%), shown under the realm name on the meditation
+  screen. To keep the pacing the user agreed (realm 1 ~30 min), the realm
+  Qi rates in `data/realms.js` are now written for a healthy body (÷0.6);
+  so mending the meridians later (story arc) will be a big, felt boost.
+  The other paths (methods, gear, body) are what make up for it now.

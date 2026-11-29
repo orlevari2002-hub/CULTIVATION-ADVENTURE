@@ -25,7 +25,7 @@ CA.Cultivation = (function () {
   }
 
   function rate(hero, now) {
-    let r = realm(hero).qiRate * CA.Techniques.effect("qiRate") * CA.Gear.effect("qiRate");
+    let r = realm(hero).qiRate * meridians(hero).qiRate * CA.Techniques.effect("qiRate") * CA.Gear.effect("qiRate");
     if (backlashLeft(hero, now) > 0) r *= R().failure.backlashQiRate;
     const inj = CA.Injury.active(hero, now);
     if (inj) r *= inj.qiMult;
@@ -41,9 +41,15 @@ CA.Cultivation = (function () {
     return !isLastStage(hero) || hero.realm + 1 < R().list.length;
   }
 
+  // The hero's meridian state (data/meridians.js): damaged at the start.
+  function meridians(hero) {
+    const M = CA.Data.meridians;
+    return M.states[hero.meridians] || M.states[M.start];
+  }
+
   function chance(hero) {
-    const base = isLastStage(hero) ? R().majorChance : R().minorChance;
-    return Math.min(R().maxChance, base + hero.fails * R().failBonus + (hero.prepBonus || 0));
+    const base = (isLastStage(hero) ? R().majorChance : R().minorChance) + (meridians(hero).chance || 0);
+    return Math.max(0.05, Math.min(R().maxChance, base + hero.fails * R().failBonus + (hero.prepBonus || 0)));
   }
 
   // How strong the hero is in a fight, from cultivation alone.
@@ -109,8 +115,9 @@ CA.Cultivation = (function () {
       injury: CA.Injury.active(hero, now),
       prepBonus: hero.prepBonus || 0,
       power: combatPower(hero),
+      meridians: meridians(hero),
     };
   }
 
-  return { tick, addSeconds, attempt, status, cap, chance, rate, combatPower };
+  return { tick, addSeconds, attempt, status, cap, chance, rate, combatPower, meridians };
 })();

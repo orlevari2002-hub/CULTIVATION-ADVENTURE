@@ -94,7 +94,7 @@ CA.Scenes.register("meditation", (function () {
       CA.Ink.cloudBand(ctx, -50, W + 50, L.seatY + L.ringR * 0.25, 34, "cloud2", 0.9);
       if (H - L.seatY > L.ringR * 1.6) CA.Ink.cloudBand(ctx, -50, W + 50, L.seatY + L.ringR * 1.1, 40, "cloud3", 0.85);
       // Birds far off in the evening sky.
-      CA.Ink.birds(ctx, L.cx + L.ringR * 1.1, Math.max(130, L.cy - L.ringR * 1.1), 3, "birds");
+      CA.Ink.birds(ctx, L.cx + L.ringR * 1.1, Math.max(175, L.cy - L.ringR * 1.1), 3, "birds");
       // The ledge: rises from the left edge to the hero's seat, drops away,
       // then the cliff face slants back down to the lower left.
       const sx = L.cx, sy = L.seatY, depth = H - sy;
@@ -285,6 +285,10 @@ CA.Scenes.register("meditation", (function () {
         size: 16, align: "center", alpha: Math.min(1, (notice.life - notice.t) / 1.5), panel: true,
         color: notice.color,
       });
+    } else if (st.meridians && st.meridians.desc) {
+      // The hero's burden, always in view (CLAUDE.md §3).
+      CA.Text.body(ctx, st.meridians.name + ": " + st.meridians.desc, tx, L.titleY + 54,
+        { size: 16, align: "center", alpha: 0.6 });
     }
     if (feedback) {
       CA.Text.body(ctx, feedback.text, L.cx, L.cy - L.ringR - 18 - feedback.t * 10,

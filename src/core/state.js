@@ -17,6 +17,7 @@ CA.State = (function () {
         backlashUntil: 0,     // time (ms) when breakthrough backlash ends
         injury: null,         // { stacks, until } after falling in a fight
         prepBonus: 0,         // extra breakthrough chance from Beast Cores
+        meridians: "damaged", // meridian state (data/meridians.js)
       },
       inventory: {},          // item id -> count
       techniques: {
