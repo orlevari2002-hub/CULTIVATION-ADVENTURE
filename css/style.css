@@ -1,17 +1,3 @@
-/* Vendored fonts (SIL OFL, licences in assets/fonts/). See CLAUDE.md §2. */
-@font-face {
-  font-family: "Kaushan Script";
-  src: url("../assets/fonts/KaushanScript-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-display: block;
-}
-@font-face {
-  font-family: "EB Garamond";
-  src: url("../assets/fonts/EBGaramond-Variable.ttf") format("truetype");
-  font-weight: 400 800;
-  font-display: block;
-}
-
 html {
   /* Any safe-area padding on the page stays inside the screen. */
   box-sizing: border-box;

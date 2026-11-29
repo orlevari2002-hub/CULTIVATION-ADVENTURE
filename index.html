@@ -3,18 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#2a2723">
   <title>Cultivation Adventure</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..800&family=Kaushan+Script&display=block">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="stage"><canvas id="game"></canvas></div>
 
   <!--
-    Plain scripts, loaded in order (no ES modules: they don't work on file://).
-    Order matters: core, render, ui, data, combat, scenes, then main.
+    Development entry point. tools/build_artifact.py inlines these scripts,
+    in this order, into the single page published in the Claude app. Order matters: core, render, ui, data, combat, scenes, then main.
   -->
   <script src="src/core/ca.js"></script>
   <script src="src/core/rng.js"></script>

@@ -1,6 +1,6 @@
 // The canvas and its scaling.
 //
-// Built for phones (portrait or landscape), the Claude app and Chrome.
+// Built for the Claude app, on phones (portrait or landscape) and computers.
 // The game thinks in LOGICAL units: the screen's SHORT side is always
 // SHORT_SIDE units, the long side follows the device's shape. So a phone in
 // portrait gets a tall world (480 x ~1000), a laptop a wide one (~850 x 480).

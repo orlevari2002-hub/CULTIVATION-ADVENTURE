@@ -94,10 +94,9 @@ power to reach.
     light paper (or the reverse) with strong contrast; a minimum text size
     at the logical resolution; a soft paper-coloured panel behind text that
     sits on busy backgrounds.
-  - Fonts must have a licence that allows bundling (e.g. SIL Open Font
-    License) and are vendored in `assets/fonts/`. **Game text is in
-  English**, so both fonts need full Latin support (no need for Hebrew). Fall back to system fonts
-    if a font fails to load.
+  - Fonts come from Google Fonts (the only font host the Claude app allows).
+    **Game text is in English.** Fall back to system fonts if a font fails
+    to load.
 - **Motion.** Ink spreads and fades: hits leave splashes that dry away,
   techniques bloom like ink in water, scene transitions as ink washes.
 
@@ -210,8 +209,10 @@ with timing commands** (pressing a key at the right moment to boost an attack
 or block). Keep combat behind a clear interface (`startBattle(encounter) →
 result`) so that the rest of the game doesn't care which version is used.
 
-**Status:** Plan A prototype built (step 1). Waiting for the user to play it
-on the phone and judge the feel.
+**Status: decided — Plan A (real-time) stays.** After playing step 1 the
+user said the dodge and the strikes feel good and the wolves are fine. Plan B
+is dropped unless a later test shows a problem. Re-check the dodge against
+enemies with more complex attacks.
 
 ---
 
@@ -265,16 +266,15 @@ on the phone and judge the feel.
 ### Platform
 
 - **Single-page browser game**: HTML + plain JavaScript + `<canvas>`.
-- **Target platforms: phones, the Claude app, and Chrome.** Nothing else
-  needs to be supported or tested. The main way to play is inside the Claude
-  app (the game is published there as a claude.ai Artifact), often on a
-  phone, so **mobile comes first**:
+- **The only platform is the Claude app**, on phones and computers. The game
+  is published there as a claude.ai Artifact. Nothing else is supported or
+  tested. **Mobile comes first**:
   - Works in portrait and landscape. The screen's short side is always 480
     logical units and the long side follows the device (`CA.Screen.W/H`
     change on resize; scenes lay out from them every frame).
   - **Touch controls** (`src/ui/touch.js`): a floating joystick on the left
     half, action buttons bottom-right in ink style. Each scene chooses its
-    buttons. Keyboard (WASD, J, Space, Enter) stays for Chrome on desktop.
+    buttons. On a computer the keyboard is used (WASD, J, Space, K, L, Enter).
   - Text is never smaller than 16 logical units (about 13 CSS px on a phone).
   - No hover-only UI, no right-click, no scrolling or pinch-zoom.
 - **Procedural ink-wash art drawn in code** (see "Art direction" in §2).
@@ -283,29 +283,21 @@ on the phone and judge the feel.
 - **Resolution.** Logical units (short side = 480) scaled to fill the
   window, at the real device resolution (`devicePixelRatio`, capped at 3)
   so strokes stay smooth.
-- **No build step, no npm, no server.** Opening `index.html` directly also
-  works, which is handy for testing.
-- **Publishing to the Claude app:** the Artifact viewer only runs inline
-  scripts (fonts may come from Google Fonts), so `tools/build_artifact.py`
+- **No npm, no server.** `index.html` is the development entry point.
+  The Artifact viewer only runs inline scripts, so `tools/build_artifact.py`
   bundles everything into `dist/cultivation-adventure.html` (git-ignored),
   which is published as the Artifact. Rebuild and republish after each step.
   The game fills `#stage`, not the window, so the app's safe-area padding is
   respected. The canvas is capped at ~4.5M pixels.
 
-### Why no ES modules and no `fetch()` for data
-
-Browsers block ES modules (`<script type="module">`) and `fetch()` of local
-files when the page is opened via `file://`. To keep "double-click to play":
+### One namespace, plain scripts
 
 - Code is split into many plain `<script>` files loaded in order from
-  `index.html`.
+  `index.html` (no ES modules: the bundle inlines them in that order).
 - All code lives under **one global namespace object**: `window.CA`
   (e.g. `CA.Combat`, `CA.Data.enemies`). No other globals.
 - Data files are `.js` files that assign plain objects, e.g.
   `CA.Data.enemies = { ... }`. They contain **only data, no logic**.
-
-If we ever need a dev server or a bundler, that is a conscious decision
-recorded here.
 
 ### Planned folder layout
 
@@ -324,7 +316,6 @@ data/                 realms.js, techniques.js, items.js, enemies.js, regions.js
                       (visual look of enemies/regions is also data: shape + brush params)
 assets/
   audio/
-  fonts/              vendored fonts, if any (no CDN)
 docs/                 longer design notes, story bible, balance notes
 tools/                optional helper scripts (not needed to play)
 ```
@@ -345,8 +336,7 @@ tools/                optional helper scripts (not needed to play)
   decoupled (e.g. `breakthrough:success` → story system reacts).
 - **Seeded RNG** (`CA.Rng`) for anything random, so bugs can be reproduced.
 - Plain, readable JavaScript. Comments explain *why*, not *what*.
-- No external libraries unless clearly worth it; if added, they are vendored
-  into the repo (no CDN, so the game works offline).
+- No external libraries unless clearly worth it.
 
 ### Rendering rules for the ink style
 
@@ -364,11 +354,9 @@ tools/                optional helper scripts (not needed to play)
   accents). Data refers to them by name (`accent: "indigo"`), never by hex
   value. They are used only for the cases listed in §2; everything else
   uses ink tones.
-- **Fonts** are loaded with `@font-face` from `assets/fonts/` and wrapped by
-  two helpers (e.g. `CA.Text.title(...)`, `CA.Text.body(...)`), so no scene
-  picks a font by itself. Wait for fonts to load (`document.fonts.ready`)
-  before drawing text to the canvas. Check in step 0b that local fonts load
-  when opened via `file://` in Chrome.
+- **Fonts** are wrapped by two helpers (`CA.Text.title(...)`,
+  `CA.Text.body(...)`), so no scene picks a font by itself. Wait for fonts
+  to load before drawing text to the canvas.
 - **Cached layers are drawn 1:1 on whole device pixels** (`CA.Ink.drawLayer`
   fast path): build them at `CA.Screen.pixelScale`. Scaled or sub-pixel
   `drawImage` was measured ~5–10x slower (47 ms → 10 ms per frame at 2x DPR).
@@ -387,9 +375,9 @@ not with huge flat values.
 
 - A `tests.html` page that runs plain-JS tests for the systems (cultivation
   math, breakthroughs, save migration) in the browser.
-- Before each commit: open the game, check it starts and the new feature works,
-  on a phone-sized portrait screen and on a desktop-sized one (headless
-  Chromium with Playwright, including a simple bot that plays the fight).
+- Before each commit: check the game starts and the new feature works, on a
+  phone-sized portrait screen and a computer-sized one (headless browser,
+  including a simple bot that plays the fight).
 - Progress reports to the user describe what changed in the game, not the
   code. Code details belong in this file and in comments.
 
@@ -407,8 +395,7 @@ before the previous one works.
    *Playable:* a shape you can move on screen.
 0b. **Ink toolkit, first version.** Paper background, one brush-stroke
    function, layered misty mountains (cached), a simple silhouette figure,
-   the palette (red, gold, technique accents), and the two fonts (pick
-   them, vendor them, test that they load on `file://`). *Visible:* the
+   the palette (red, gold, technique accents), and the two fonts. *Visible:* the
    moving figure in front of ink mountains on paper, with a brush-font
    title and a line of body text. This sets the look early, before combat.
 
@@ -518,3 +505,9 @@ passes. Each addition is mainly **new data**, following the rules above.
   feedback: hit-stop, flash, knockback, ink splashes, damage numbers,
   screen shake when hurt. Victory/defeat screen, tap to restart. Data in
   `data/combat.js` and `data/enemies.js`. Next: user plays it; then step 2.
+- 2026-11-29 — **Platform narrowed to the Claude app only** (phone and
+  computer). Chrome/`file://` support removed: no vendored fonts (Google
+  Fonts), no local-file workarounds. Keyboard stays for the computer app.
+- 2026-11-29 — **Combat decision: real-time (Plan A).** User feedback on
+  step 1: dodge feels good, strikes fine, wolves killed fairly easily but not
+  instantly. Ash Wolves are early-region enemies.

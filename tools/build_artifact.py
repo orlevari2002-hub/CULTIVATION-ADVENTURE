@@ -2,9 +2,7 @@
 """Bundle the game into ONE html file for publishing as a claude.ai Artifact.
 
 The Artifact viewer only allows inline scripts/styles (plus Google Fonts), so
-this inlines every <script src> from index.html in order, inlines the CSS,
-and swaps the vendored @font-face rules for the same fonts from Google Fonts.
-The game itself needs no build step; this is only for publishing.
+this inlines every <script src> from index.html in order and inlines the CSS.
 
 Usage: python3 tools/build_artifact.py   ->  dist/cultivation-adventure.html
 """
@@ -16,8 +14,6 @@ OUT = os.path.join(ROOT, "dist", "cultivation-adventure.html")
 index = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
 scripts = re.findall(r'<script src="([^"]+)"></script>', index)
 css = open(os.path.join(ROOT, "css", "style.css"), encoding="utf-8").read()
-css = re.sub(r"/\* Vendored fonts.*?\*/\s*", "", css, flags=re.S)
-css = re.sub(r"@font-face\s*\{.*?\}\s*", "", css, flags=re.S)
 
 parts = [
     "<title>Cultivation Adventure</title>",
