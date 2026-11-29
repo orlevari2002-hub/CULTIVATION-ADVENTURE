@@ -58,12 +58,34 @@ breakthroughs). Neither one should be enough by itself.
   strong dark silhouettes with a few expressive strokes (robe, hair, weapon).
   Readability in combat comes from the silhouette and the pose, not from
   detail. Enemy wind-ups must be clear in silhouette.
-- **One strong accent colour: red / gold.** Used *only* for what matters:
-  Qi techniques and their effects, breakthroughs, inheritances, critical
-  hits, key story moments, and important UI (e.g. a red seal stamp). If
-  everything is coloured, nothing is — keep it rare.
+- **Accent colours: red and gold, each with its own job.** Colour is used
+  *only* for what matters. If everything is coloured, nothing is, so keep it
+  rare.
+  - **Red (vermilion): combat.** Qi techniques and their effects, critical
+    hits, danger, and the red seal stamp in the UI.
+  - **Gold: growth and fate.** Breakthroughs, inheritances, rare items, key
+    story moments.
+  - **Some variety in combat techniques is allowed.** A technique may use a
+    secondary accent from a **small fixed set** (for example deep indigo,
+    jade green, pale azure), chosen in its data. Red stays the default.
+    Rules: one accent per technique, never more than two accent colours on
+    screen in normal combat, and gold is never used for ordinary attacks.
 - **UI** looks like part of the painting: brush-stroke bars, scroll-like
   panels, a seal stamp for confirmations.
+- **Typography: two fonts, each with one job.**
+  - **Brush font** for titles, chapter names, technique names when they are
+    cast, realm names at a breakthrough, and the names of important
+    characters: big text, few words, read in a glance.
+  - **Clean, very readable font** for everything you actually *read*:
+    dialogue, descriptions, menus, numbers, tooltips. It should still fit the
+    mood (e.g. a calm serif), but readability comes first.
+  - Readability rules: body text never in the brush font; dark ink text on
+    light paper (or the reverse) with strong contrast; a minimum text size
+    at the logical resolution; a soft paper-coloured panel behind text that
+    sits on busy backgrounds.
+  - Fonts must have a licence that allows bundling (e.g. SIL Open Font
+    License) and are vendored in `assets/fonts/`. Fall back to system fonts
+    if a font fails to load.
 - **Motion.** Ink spreads and fades: hits leave splashes that dry away,
   techniques bloom like ink in water, scene transitions as ink washes.
 
@@ -270,8 +292,16 @@ tools/                optional helper scripts (not needed to play)
 - **Cache static layers.** Paper, mountains and mist are drawn once to
   offscreen canvases and reused; only redraw on resize or scene change.
   Only characters and effects are drawn every frame.
-- **Accent colour is a named constant** (`CA.Ink.ACCENT`, red / gold) and is
-  used only for the cases listed in §2. Everything else uses ink tones.
+- **Accent colours are named constants** in one palette object
+  (`CA.Ink.PALETTE`: `red`, `gold`, plus the small set of technique
+  accents). Data refers to them by name (`accent: "indigo"`), never by hex
+  value. They are used only for the cases listed in §2; everything else
+  uses ink tones.
+- **Fonts** are loaded with `@font-face` from `assets/fonts/` and wrapped by
+  two helpers (e.g. `CA.Text.title(...)`, `CA.Text.body(...)`), so no scene
+  picks a font by itself. Wait for fonts to load (`document.fonts.ready`)
+  before drawing text to the canvas. Check in step 0b that local fonts load
+  when opened via `file://` in Chrome and Firefox.
 - **Performance target:** 60 FPS on an ordinary laptop. If a brush effect is
   too slow, cache it or simplify it — feel in combat beats pretty strokes.
 
@@ -295,8 +325,10 @@ before the previous one works.
    *Playable:* a shape you can move on screen.
 0b. **Ink toolkit, first version.** Paper background, one brush-stroke
    function, layered misty mountains (cached), a simple silhouette figure,
-   the accent colour. *Visible:* the moving figure in front of ink
-   mountains on paper. This sets the look early, before combat.
+   the palette (red, gold, technique accents), and the two fonts (pick
+   them, vendor them, test that they load on `file://`). *Visible:* the
+   moving figure in front of ink mountains on paper, with a brush-font
+   title and a line of body text. This sets the look early, before combat.
 
 ### Phase 1 — Smallest playable version (the core loop)
 1. **Combat prototype (Plan A test).** One arena; hero with move, dodge
@@ -332,7 +364,7 @@ before the previous one works.
     puzzle, a unique reward.
 12. **Ink art pass 1.** Polish the ink toolkit: better hero and enemy
     silhouettes with poses/animation, ink-splash hits, technique effects in
-    the accent colour, ink-wash scene transitions, one region fully painted.
+    red and the technique accents, ink-wash scene transitions, one region fully painted.
 
 ### Phase 4 — Story and people
 13. **Dialogue / story system.** Text boxes, simple choices, story flags,
@@ -353,7 +385,7 @@ passes. Each addition is mainly **new data**, following the rules above.
 - Work in small, playable steps. Commit after each one.
 - Keep this file up to date: decisions, the build plan status, open questions.
 - Simple ink placeholders (plain silhouettes, basic strokes) are fine until
-  Phase 3. Even placeholders follow the palette: ink tones + accent only.
+  Phase 3. Even placeholders follow the palette: ink tones + the accents.
 - When in doubt about a design question, ask — don't invent big lore or
   systems without checking.
 
@@ -363,9 +395,11 @@ passes. Each addition is mainly **new data**, following the rules above.
 - Final realm names and how many realms.
 - Rough length of a play session we're aiming for (idle check-ins vs long
   sessions).
-- Accent colour: red only, gold only, or both (e.g. red for combat
-  techniques, gold for breakthroughs / inheritances)?
-- Text font: a vendored brush-style font, or a clean font for readability?
+- The exact set of secondary technique accents (2–3 colours) and their
+  hex values — decide in step 0b by seeing them on the paper.
+- Which two fonts exactly (decide in step 0b).
+- Game text language (English, Hebrew, or both)? This affects the font
+  choice, since both fonts must support the language.
 - Hero's name.
 
 ## 13. Progress log
@@ -373,3 +407,6 @@ passes. Each addition is mainly **new data**, following the rules above.
 - 2026-11-29 — Design document created. No game code yet. Next: step 0.
 - 2026-11-29 — Art style changed from pixel art to ink-wash (sumi-e)
   inspired art drawn in code. Added step 0b (ink toolkit).
+- 2026-11-29 — Decided: red = combat, gold = growth/fate, a small set of
+  secondary accents for technique variety. Two fonts: brush font for
+  titles/names, clean font for all reading text.
