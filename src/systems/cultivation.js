@@ -25,7 +25,7 @@ CA.Cultivation = (function () {
   }
 
   function rate(hero, now) {
-    let r = realm(hero).qiRate;
+    let r = realm(hero).qiRate * CA.Techniques.effect("qiRate");
     if (backlashLeft(hero, now) > 0) r *= R().failure.backlashQiRate;
     const inj = CA.Injury.active(hero, now);
     if (inj) r *= inj.qiMult;

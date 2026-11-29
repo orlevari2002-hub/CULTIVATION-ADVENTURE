@@ -587,3 +587,17 @@ passes. Each addition is mainly **new data**, following the rules above.
   damage ×1.08 per sub-stage, ×1.6 per realm (`data/realms.js`).
   Known gap: there is only one area, so it gets easy as you grow; harder
   regions come with the exploration map (step 10) or earlier if needed.
+- 2026-11-29 — **Step 6 done (techniques).** `CA.state.techniques`
+  {known, equipped, method, uses} + `src/systems/techniques.js`. New
+  Techniques screen (`src/scenes/techniques.js`, button top-left on
+  meditation / T): Combat tab puts known techniques into slots I / II and
+  shows mastery; Methods tab picks the practised cultivation method;
+  unknown ones show as "still out there". New actives: **Jade Ward** (jade;
+  1.6 s shell that blocks everything, throws attackers back and dazes them)
+  and **Azure Step** (azure; a cutting dash). Methods: Dust Road (start),
+  Ember Lung (+25% Qi), Still Water (+10% Qi, double breath bonus), Iron
+  Marrow (+10% Qi, +15% combat). Scrolls drop in Ash Valley (rogue
+  disciples 15%, clearing 50%; `scrollPool` in the encounter) and are
+  learned at once; if all are known, a Spirit Stone instead. Mastery: each
+  use in a fight trains it, level = floor(sqrt(uses/8)), +8% damage per
+  level, no cap. Desktop keys in fights are still K / L for slots I / II.

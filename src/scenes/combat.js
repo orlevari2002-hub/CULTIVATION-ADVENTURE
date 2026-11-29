@@ -22,8 +22,14 @@ CA.Scenes.register("combat", (function () {
     // An injured hero fights weaker (Shattered Breath, CLAUDE.md §7).
     // Cultivation makes the hero stronger in fights.
     const inj = CA.Injury.active(CA.state.hero, Date.now());
-    const m = (inj ? inj.combatMult : 1) * CA.Cultivation.combatPower(CA.state.hero);
-    battle = CA.Combat.create(ENCOUNTER, layout.bounds, "run" + runs++, { hp: m, dmg: m });
+    const m = (inj ? inj.combatMult : 1) * CA.Cultivation.combatPower(CA.state.hero) * CA.Techniques.effect("combat");
+    const eq = CA.Techniques.equipped;
+    battle = CA.Combat.create(ENCOUNTER, layout.bounds, "run" + runs++, {
+      hp: m, dmg: m,
+      techniques: eq,
+      techMult: eq.map((id) => CA.Techniques.masteryMult(id)),
+      known: CA.state.techniques.known,
+    });
     fallen = null;
     view = CA.CombatView.create();
   }
@@ -32,7 +38,7 @@ CA.Scenes.register("combat", (function () {
     get battle() { return battle; }, // for debugging / tests
 
     enter() {
-      const techs = CA.Data.combat.hero.techniques.map((id) => CA.Data.techniques[id]);
+      const techs = CA.Techniques.equipped.map((id) => CA.Data.techniques[id]);
       CA.Touch.setButtons([
         "attack", "dodge",
         { action: "tech1", label: techs[0].button, accent: techs[0].accent },
@@ -70,6 +76,14 @@ CA.Scenes.register("combat", (function () {
         battle.newLoot.length = 0;
         CA.Save.request();
       }
+      // Scrolls are learned on the spot.
+      if (battle.newScrolls.length) {
+        for (const id of battle.newScrolls) CA.Techniques.learn(id);
+        battle.newScrolls.length = 0;
+        CA.Save.request();
+      }
+      // Every technique used in a fight trains its mastery.
+      for (const ev of battle.events) if (ev.type === "cast") CA.Techniques.recordUse(ev.id);
       view.consume(battle);
       view.update(dt, battle);
 

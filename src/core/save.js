@@ -106,8 +106,8 @@ CA.Save = (function () {
     const pick = [cloud, local].filter((s) => s && s.hero)
       .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
     const state = migrate(pick ? JSON.parse(JSON.stringify(pick)) : null) || CA.State.newGame();
+    CA.state = state; // before catching up: Qi flow reads the practised method from CA.state
     away = pick ? catchUp(state, Date.now()) : 0;
-    CA.state = state;
     lastSavedAt = state.savedAt || 0;
     if (doc) watchOtherDevices();
     return { state, away };
@@ -123,8 +123,8 @@ CA.Save = (function () {
       if (!s || s.device === device || (s.savedAt || 0) <= lastSavedAt) return;
       const state = migrate(JSON.parse(JSON.stringify(s)));
       if (!state) return;
-      catchUp(state, Date.now());
       CA.state = state;
+      catchUp(state, Date.now());
       lastSavedAt = s.savedAt;
       if (onRemote) onRemote();
     }, () => { /* listener ended: saving still works */ });

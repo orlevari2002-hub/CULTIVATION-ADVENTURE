@@ -61,6 +61,14 @@ CA.CombatView = (function () {
             add({ type: "number", x: ev.x, y: ev.y - 60, text: String(ev.dmg), color: CA.Ink.accent("red"), life: 0.9 });
             shake = 0.25;
             break;
+          case "warded":
+            add({ type: "puff", x: ev.x, y: ev.y - 24, color: CA.Ink.accent(ev.accent), life: 0.4, seed: id });
+            add({ type: "number", x: ev.x, y: ev.y - 70, text: "warded", color: CA.Ink.accent(ev.accent), life: 0.6, small: true });
+            break;
+          case "scroll":
+            add({ type: "number", x: ev.x, y: ev.y - 96, text: "Scroll: " + CA.Data.techniques[ev.id].name,
+              color: CA.Ink.accent("gold"), life: 2.2, small: true });
+            break;
           case "evade": add({ type: "number", x: ev.x, y: ev.y - 66, text: "evaded", color: CA.Ink.tone(0.3), life: 0.6, small: true }); break;
           case "loot": {
             const rare = CA.Data.items[ev.item].rare;
@@ -80,7 +88,7 @@ CA.CombatView = (function () {
       if (banner) { banner.t += dt; if (banner.t > 1.1) banner = null; }
       // Dodge afterimages.
       const h = b.hero;
-      if (h.state === "dodge") {
+      if (h.state === "dodge" || h.state === "dash") {
         ghostTimer -= dt;
         if (ghostTimer <= 0) { add({ type: "ghost", x: h.x, y: h.y, facing: heroFacing, life: 0.25 }); ghostTimer = 0.035; }
       }
@@ -187,6 +195,17 @@ CA.CombatView = (function () {
       if (h.state === "dead") { alpha = Math.max(0.25, 1 - b.resultTime); tone = Math.min(0.6, b.resultTime * 0.5); }
       const armUp = h.state === "cast" ? 1 : 0;
       CA.Ink.figure(ctx, h.x, h.y, { facing: heroFacing, moving: h.moving, time, size: 0.72, tone, alpha, armUp });
+      // Jade Ward: a ring of coloured ink around the hero while it holds.
+      if (h.wardUntil > b.time && h.ward) {
+        const left = h.wardUntil - b.time;
+        const pts = [];
+        for (let i = 0; i <= 20; i++) {
+          const a = time * 2 + (i / 20) * Math.PI * 2 * 0.92;
+          pts.push({ x: h.x + Math.cos(a) * 34, y: h.y - 28 + Math.sin(a) * 40 });
+        }
+        CA.Ink.stroke(ctx, pts, { width: 5, color: CA.Ink.accent(h.ward.accent), alpha: Math.min(1, left * 2) * 0.8,
+          seed: "ward", taperStart: 0.1, taperEnd: 0.3, dry: 0.6, smooth: false });
+      }
     }
 
     function drawProjectile(ctx, p) {
@@ -316,7 +335,7 @@ CA.CombatView = (function () {
 
       if (banner) {
         const k = banner.t / 1.1;
-        CA.Text.title(ctx, banner.name, L.W / 2, y + 60 - k * 8, {
+        CA.Text.title(ctx, banner.name, L.W / 2, y + 92 - k * 8, {
           size: Math.min(34, L.W / 12), align: "center", color: CA.Ink.accent(banner.accent), alpha: Math.min(1, (1 - k) * 2.5),
         });
       }
@@ -346,6 +365,10 @@ CA.CombatView = (function () {
       const got = Object.keys(b.loot);
       if (got.length) {
         const text = "Gathered: " + got.map((id) => b.loot[id] + " " + CA.Inventory.name(id, b.loot[id])).join(", ");
+        CA.Text.body(ctx, text, L.W / 2, L.H * 0.45 - (b.scrolls.length ? 88 : 62), { size: 18, align: "center", weight: 600 });
+      }
+      if (b.scrolls.length) {
+        const text = "Learned: " + b.scrolls.map((id) => CA.Data.techniques[id].name).join(", ");
         CA.Text.body(ctx, text, L.W / 2, L.H * 0.45 - 62, { size: 18, align: "center", weight: 600 });
       }
       if (b.resultTime > 0.8) {

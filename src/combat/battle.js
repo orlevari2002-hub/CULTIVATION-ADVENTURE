@@ -13,7 +13,9 @@ CA.Combat = (function () {
   function create(encounterId, bounds, seed, mods) {
     const enc = CA.Data.encounters[encounterId];
     const hd = CA.Data.combat.hero;
-    const m = Object.assign({ hp: 1, dmg: 1 }, mods);
+    // techniques: the two equipped ids; techMult: mastery damage per slot;
+    // known: technique ids already learned (so scrolls drop new ones).
+    const m = Object.assign({ hp: 1, dmg: 1, techniques: hd.techniques, techMult: [1, 1], known: [] }, mods);
     return {
       enc, bounds, mods: m,
       rng: CA.Rng.create(seed || encounterId),
@@ -29,12 +31,15 @@ CA.Combat = (function () {
       projectiles: [],
       loot: {},
       newLoot: [],
+      scrolls: [],      // technique ids found in this fight
+      newScrolls: [],   // not yet learned (the scene drains it)
       hero: {
         x: (bounds.x0 + bounds.x1) / 2,
         y: bounds.y0 + (bounds.y1 - bounds.y0) * 0.7,
         r: hd.radius, hp: Math.round(hd.hp * m.hp), maxHp: Math.round(hd.hp * m.hp),
         qi: hd.qiStart, maxQi: hd.qi,
-        techniques: hd.techniques.slice(),  // slot 0 = tech1, slot 1 = tech2
+        techniques: m.techniques.slice(),   // slot 0 = tech1, slot 1 = tech2
+        wardUntil: 0,
         techCd: [0, 0],
         cast: null,                         // { tech, done } while casting
         kx: 0, ky: 0,                 // knockback velocity
@@ -77,13 +82,14 @@ CA.Combat = (function () {
     h.techCd[slot] = tech.cooldown;
     aimAt(b, tech.assistRange);
     h.state = "cast"; h.stateTime = 0;
-    h.cast = { tech, done: false };
-    b.events.push({ type: "cast", x: h.x, y: h.y, name: tech.name, accent: tech.accent });
+    h.cast = { tech, slot, done: false };
+    b.events.push({ type: "cast", x: h.x, y: h.y, name: tech.name, accent: tech.accent, id });
     return true;
   }
 
-  function releaseTechnique(b, tech) {
+  function releaseTechnique(b, tech, slot) {
     const h = b.hero;
+    const dmg = tech.damage ? tech.damage * (b.mods.techMult[slot] || 1) : 0;
     if (tech.kind === "burst") {
       b.events.push({ type: "burst", x: h.x, y: h.y, dir: h.facing, accent: tech.accent, range: tech.range });
       for (const e of b.enemies) {
@@ -92,17 +98,30 @@ CA.Combat = (function () {
         if (d > tech.range + e.r) continue;
         const ang = Math.acos(Math.max(-1, Math.min(1, (dx * h.facing.x + dy * h.facing.y) / (d || 1))));
         if (d > e.r + h.r && ang > tech.arc / 2) continue;
-        hitEnemy(b, e, tech.damage, norm(dx, dy), tech.knockback, { breaksGuard: tech.breaksGuard, accent: tech.accent });
+        hitEnemy(b, e, dmg, norm(dx, dy), tech.knockback, { breaksGuard: tech.breaksGuard, accent: tech.accent });
         b.hitStop = Math.max(b.hitStop, tech.hitStop);
       }
     } else if (tech.kind === "projectile") {
       b.projectiles.push({
         owner: "hero", x: h.x + h.facing.x * 18, y: h.y + h.facing.y * 18 - 18,
         vx: h.facing.x * tech.speed, vy: h.facing.y * tech.speed,
-        r: tech.radius, damage: tech.damage, knockback: tech.knockback,
+        r: tech.radius, damage: dmg, knockback: tech.knockback,
         pierce: tech.pierce, travelled: 0, range: tech.range,
         hitIds: new Set(), accent: tech.accent, hitStop: tech.hitStop, groundOffset: 18,
       });
+    } else if (tech.kind === "ward") {
+      // A shell of Qi: no damage gets through; what strikes it recoils.
+      h.wardUntil = b.time + tech.duration;
+      h.ward = tech;
+      b.events.push({ type: "ward", x: h.x, y: h.y, accent: tech.accent });
+    } else if (tech.kind === "dash") {
+      // A flash of movement that cuts through everything on the way.
+      h.state = "dash"; h.stateTime = 0;
+      h.dodgeDir = { x: h.facing.x, y: h.facing.y };
+      h.invuln = Math.max(h.invuln, tech.duration + 0.05);
+      h.hitIds = new Set();
+      h.dash = { tech, dmg };
+      b.events.push({ type: "dash", x: h.x, y: h.y, accent: tech.accent });
     }
   }
 
@@ -163,9 +182,23 @@ CA.Combat = (function () {
       else if (input.attack && h.attackCd <= 0) startAttack(b);
     } else if (h.state === "cast") {
       const tech = h.cast.tech;
-      if (!h.cast.done && h.stateTime >= tech.windup) { h.cast.done = true; releaseTechnique(b, tech); }
-      if (h.cast.done && input.dodge && h.dodgeCd <= 0) startDodge(b, mv);
-      else if (h.stateTime >= tech.windup + tech.recovery) { h.state = "free"; h.cast = null; }
+      if (!h.cast.done && h.stateTime >= tech.windup) { h.cast.done = true; releaseTechnique(b, tech, h.cast.slot); }
+      if (h.state === "cast") {
+        if (h.cast.done && input.dodge && h.dodgeCd <= 0) startDodge(b, mv);
+        else if (h.stateTime >= tech.windup + tech.recovery) { h.state = "free"; h.cast = null; }
+      }
+    } else if (h.state === "dash") {
+      const t = h.dash.tech;
+      vx = h.dodgeDir.x * t.speed; vy = h.dodgeDir.y * t.speed;
+      for (const e of b.enemies) {
+        if (e.dead || h.hitIds.has(e.id)) continue;
+        if (len(e.x - h.x, e.y - h.y) < e.r + h.r + 14) {
+          h.hitIds.add(e.id);
+          hitEnemy(b, e, h.dash.dmg, h.dodgeDir, t.knockback, { accent: t.accent });
+          b.hitStop = Math.max(b.hitStop, t.hitStop);
+        }
+      }
+      if (h.stateTime >= t.duration) { h.state = "free"; h.cast = null; }
     } else if (h.state === "attack") {
       const a = hd.attack, t = h.stateTime;
       vx = mv.x * hd.speed * a.moveFactor; vy = mv.y * hd.speed * a.moveFactor;
@@ -191,8 +224,17 @@ CA.Combat = (function () {
     h.kx *= fr; h.ky *= fr;
   }
 
-  function damageHero(b, amount, dir) {
+  // src: the enemy that struck (if any), so a ward can throw it back.
+  function damageHero(b, amount, dir, src) {
     const h = b.hero, hd = CA.Data.combat.hero;
+    if (h.wardUntil > b.time && h.state !== "dead") {
+      b.events.push({ type: "warded", x: h.x, y: h.y, accent: h.ward.accent });
+      if (src && !src.dead) {
+        src.kx -= dir.x * h.ward.knockback; src.ky -= dir.y * h.ward.knockback;
+        src.state = "stagger"; src.stateTime = -h.ward.stagger; // dazed longer than a normal stagger
+      }
+      return true; // blocked: the attack is spent
+    }
     if (h.invuln > 0 || h.state === "dead") {
       if (h.state === "dodge") b.events.push({ type: "evade", x: h.x, y: h.y });
       return false;
@@ -267,9 +309,22 @@ CA.Combat = (function () {
     b.events.push({ type: "loot", item, n, x, y });
   }
 
+  // A technique scroll: one this hero doesn't know yet, from the area's
+  // pool. If every one is known, it is a Spirit Stone instead.
+  function dropScroll(b, x, y) {
+    const pool = (b.enc.scrollPool || []).filter((id) => b.mods.known.indexOf(id) < 0 && b.scrolls.indexOf(id) < 0);
+    if (!pool.length) { gainLoot(b, "spirit_stone", 1, x, y); return; }
+    const id = b.rng.pick(pool);
+    b.scrolls.push(id);
+    b.newScrolls.push(id);
+    b.events.push({ type: "scroll", id, x, y });
+  }
+
   function dropLoot(b, e) {
     for (const d of e.def.drops || []) {
-      if (b.rng.next() < d.chance) gainLoot(b, d.item, b.rng.int(d.min, d.max), e.x, e.y);
+      if (b.rng.next() >= d.chance) continue;
+      if (d.item === "scroll") dropScroll(b, e.x, e.y);
+      else gainLoot(b, d.item, b.rng.int(d.min, d.max), e.x, e.y);
     }
   }
 
@@ -306,7 +361,7 @@ CA.Combat = (function () {
         vx = e.dir.x * at.lungeSpeed; vy = e.dir.y * at.lungeSpeed;
         if (!e.lungeHit && d < e.r + h.r + 6) {
           e.lungeHit = true;
-          damageHero(b, at.damage, e.dir);
+          damageHero(b, at.damage, e.dir, e);
         }
         if (e.stateTime >= at.lungeTime) { e.state = "recover"; e.stateTime = 0; }
         break;
@@ -433,7 +488,7 @@ CA.Combat = (function () {
           o.x += dx / d * p; o.y += dy / d * p;
         }
       }
-      if (h.state !== "dodge" && h.state !== "dead" && e.state !== "lunge") {
+      if (h.state !== "dodge" && h.state !== "dash" && h.state !== "dead" && e.state !== "lunge") {
         const dx = e.x - h.x, dy = e.y - h.y, d = len(dx, dy) || 0.01, min = e.r + h.r;
         if (d < min) { e.x += dx / d * (min - d); e.y += dy / d * (min - d); }
       }
@@ -470,6 +525,7 @@ CA.Combat = (function () {
         b.result = "victory";
         b.events.push({ type: "victory" });
         for (const item in b.enc.reward || {}) gainLoot(b, item, b.enc.reward[item], b.hero.x, b.hero.y);
+        if (b.rng.next() < (b.enc.scrollChance || 0)) dropScroll(b, b.hero.x, b.hero.y);
       }
     }
 

@@ -69,7 +69,10 @@ CA.Data.enemies = {
     },
     staggerTime: 0.25,
     qiOnHit: 7,
-    drops: [{ item: "spirit_stone", chance: 0.35, min: 1, max: 1 }],
+    drops: [
+      { item: "spirit_stone", chance: 0.35, min: 1, max: 1 },
+      { item: "scroll", chance: 0.15 },   // a technique scroll (see scrollPool)
+    ],
     look: { type: "figure", size: 0.7, tone: 0.3, hat: true },
   },
 };
@@ -79,6 +82,9 @@ CA.Data.encounters = {
   ash_valley: {
     name: "Ash Valley",
     reward: { spirit_stone: 1 },   // for clearing every wave
+    scrollChance: 0.5,             // chance of a scroll for clearing it, too
+    // Scrolls that can be found here (techniques and cultivation methods).
+    scrollPool: ["tech_jade_ward", "tech_azure_step", "method_ember_lung", "method_still_water", "method_iron_marrow"],
     waves: [
       ["ash_wolf"],
       ["ash_wolf", "ash_wolf"],

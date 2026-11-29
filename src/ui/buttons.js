@@ -1,13 +1,15 @@
 // On-screen menu buttons in ink style (taps on a phone, clicks on a computer).
 //
-//   const btn = { x, y, w, h, label, sub, accent, disabled }   // x, y = centre
+//   const btn = { x, y, w, h, label, sub, accent, disabled, dim, small }   // x, y = centre
+//   (dim: drawn faded but still pressable, e.g. an unselected tab;
+//    small: smaller label for compact buttons)
 //   CA.UI.button(ctx, btn)         draw it
 //   CA.UI.pressed(btn)             true on the tick it was tapped
 CA.UI = (function () {
   function button(ctx, b) {
     const col = b.accent ? CA.Ink.accent(b.accent) : CA.Ink.PALETTE.ink;
     ctx.save();
-    ctx.globalAlpha = b.disabled ? 0.4 : 1;
+    ctx.globalAlpha = b.disabled ? 0.4 : b.dim ? 0.6 : 1;
     // A soft paper panel with a brush underline.
     ctx.fillStyle = CA.Ink.tone(0.92, 0.75);
     ctx.fillRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
@@ -17,7 +19,7 @@ CA.UI = (function () {
     ], { width: 5, color: col, seed: "btn" + b.label, taperStart: 0.05, taperEnd: 0.4, dry: 0.5, smooth: false });
     const hasSub = !!b.sub;
     // Text stays ink for contrast; the accent is only in the brush line.
-    CA.Text.body(ctx, b.label, b.x, b.y + (hasSub ? -2 : 6), { size: 20, weight: 600, align: "center" });
+    CA.Text.body(ctx, b.label, b.x, b.y + (hasSub ? -2 : b.small ? 5 : 6), { size: b.small ? 17 : 20, weight: 600, align: "center" });
     if (hasSub) CA.Text.body(ctx, b.sub, b.x, b.y + 17, { size: 16, align: "center", alpha: 0.75 });
     ctx.restore();
   }

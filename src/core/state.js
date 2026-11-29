@@ -19,6 +19,12 @@ CA.State = (function () {
         prepBonus: 0,         // extra breakthrough chance from Beast Cores
       },
       inventory: {},          // item id -> count
+      techniques: {
+        known: ["tech_ember_palm", "tech_severing_crescent", "method_dust_road"],
+        equipped: ["tech_ember_palm", "tech_severing_crescent"],
+        method: "method_dust_road",
+        uses: {},             // technique id -> times used in fights (mastery)
+      },
     };
   }
 

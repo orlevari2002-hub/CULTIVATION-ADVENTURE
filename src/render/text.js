@@ -66,9 +66,34 @@ CA.Text = (function () {
     return draw(ctx, text, x, y, o.weight + " " + o.size + "px " + BODY_FONT, o);
   }
 
+  // Split text into lines no wider than maxW (in the body font at `size`).
+  function wrap(ctx, text, maxW, size, weight) {
+    ctx.save();
+    ctx.font = (weight || 400) + " " + Math.max(MIN_BODY_SIZE, size) + "px " + BODY_FONT;
+    const words = text.split(" ");
+    const lines = [];
+    let line = "";
+    for (const w of words) {
+      const test = line ? line + " " + w : w;
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; }
+      else line = test;
+    }
+    if (line) lines.push(line);
+    ctx.restore();
+    return lines;
+  }
+
+  // Body text wrapped to maxW; returns the number of lines drawn.
+  function bodyWrapped(ctx, text, x, y, maxW, opts) {
+    const o = Object.assign({ size: 18, lineHeight: 1.2 }, opts);
+    const lines = wrap(ctx, text, maxW, o.size, o.weight);
+    lines.forEach((l, i) => body(ctx, l, x, y + i * o.size * o.lineHeight, o));
+    return lines.length;
+  }
+
   return {
     TITLE_FONT, BODY_FONT, MIN_BODY_SIZE,
-    load, title, body,
+    load, title, body, wrap, bodyWrapped,
     get loaded() { return loaded; },
   };
 })();

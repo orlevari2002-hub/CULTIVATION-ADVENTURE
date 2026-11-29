@@ -26,6 +26,7 @@ CA.Input = (function () {
     venture: ["KeyE"],
     item1:  ["Digit1"],
     item2:  ["Digit2"],
+    techniques: ["KeyT"],
     tap:    [],  // any touch on the screen (set by CA.Touch)
   };
 
