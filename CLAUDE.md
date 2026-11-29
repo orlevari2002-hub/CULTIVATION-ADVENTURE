@@ -173,12 +173,13 @@ numbers live in `data/realms.js`.
 
 **Endless growth.** Realms are data, so new realms *beyond* Unbroken Sky
 can be added later as the story reveals that the sky is not the limit.
-On top of that, body cultivation and item upgrades have **no hard cap**, so
-there is always something to improve. **Techniques are different (user's
-decision):** each technique's mastery stops at a limit (5 levels for now),
+On top of that, body cultivation has **no hard cap**, so there is always
+something to improve. **Techniques and gear are different (user's decision
+for techniques; gear follows the same idea):** each technique's mastery stops at a limit (5 levels for now),
 and techniques belong to realms (`tier`): higher realms unlock new,
 stronger techniques that fit them, so growth in techniques means finding
-better ones, not grinding one forever. Numbers will get big: see "Big numbers" in §9.
+better ones, not grinding one forever. Gear works the same way: each piece
+has an upgrade limit (`maxLevel`) and a realm tier. Numbers will get big: see "Big numbers" in §9.
 
 ---
 
@@ -613,3 +614,14 @@ passes. Each addition is mainly **new data**, following the rules above.
   / `spread`). The Techniques screen hides unknown higher-realm entries,
   shows "needs <realm>" for locked ones, and pages the list when it doesn't
   fit.
+- 2026-11-29 — **Step 7 done (gear).** `data/gear.js` + `src/systems/gear.js`
+  (`CA.state.gear` {owned: {id: level}, weapon, charm}) + Gear screen
+  (`src/scenes/gear.js`, button top-right on meditation / G). One weapon and
+  one charm equipped. Effects: strike, reach, hp, tech (multipliers), qiRate,
+  qiRegen, combatQi (added). Tier 0: Rusted Iron Sword (start), Wolf-Fang
+  Blade, Ashwood Staff; Cracked Jade Pendant, Boar-Bone Talisman, Ink-Stone
+  Bead. Upgrades +1..+5 cost Beast Cores (and Spirit Stones from +3), so
+  cores now compete between breakthroughs and gear. Drops: wolves 5%, boars
+  10%, rogue disciples 8% (`gear` drops with a `pool`); a duplicate becomes 2
+  Beast Cores. Gear follows the same rule as techniques: upgrade limit +
+  realm tier (applied without asking; user can veto).

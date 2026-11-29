@@ -22,7 +22,10 @@ CA.Data.enemies = {
     },
     staggerTime: 0.18,
     qiOnHit: 6,
-    drops: [{ item: "beast_core", chance: 0.4, min: 1, max: 1 }],
+    drops: [
+      { item: "beast_core", chance: 0.4, min: 1, max: 1 },
+      { item: "gear", chance: 0.05, pool: ["wolf_fang_blade"] },
+    ],
     look: { type: "wolf", size: 0.95 },
   },
 
@@ -46,7 +49,10 @@ CA.Data.enemies = {
     },
     staggerTime: 0.12,
     qiOnHit: 5,
-    drops: [{ item: "beast_core", chance: 1, min: 1, max: 2 }],
+    drops: [
+      { item: "beast_core", chance: 1, min: 1, max: 2 },
+      { item: "gear", chance: 0.1, pool: ["boar_bone_talisman"] },
+    ],
     look: { type: "boar", size: 1 },
   },
 
@@ -72,6 +78,7 @@ CA.Data.enemies = {
     drops: [
       { item: "spirit_stone", chance: 0.35, min: 1, max: 1 },
       { item: "scroll", chance: 0.15 },   // a technique scroll (see scrollPool)
+      { item: "gear", chance: 0.08, pool: ["ashwood_staff", "jade_pendant", "ink_stone_bead"] },
     ],
     look: { type: "figure", size: 0.7, tone: 0.3, hat: true },
   },

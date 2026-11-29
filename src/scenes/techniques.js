@@ -46,8 +46,10 @@ CA.Scenes.register("techniques", (function () {
     // Rows share the space between the tabs and the Return button (with a
     // line left for page arrows); if they don't all fit, they go on pages.
     const n = allOfType(tab === "combat" ? "active" : "method").length;
-    const avail = L.back.y - L.back.h / 2 - 54 - L.listTop;
     L.gap = 6;
+    // Leave a line for page arrows only if everything doesn't fit without it.
+    let avail = L.back.y - L.back.h / 2 - 12 - L.listTop;
+    if (Math.ceil(n / L.cols) * (70 + L.gap) > avail) avail -= 42;
     const fitPerCol = Math.max(1, Math.floor(avail / (70 + L.gap)));
     const perCol = Math.min(fitPerCol, Math.ceil(n / L.cols));
     L.perPage = fitPerCol * L.cols;

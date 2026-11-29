@@ -65,6 +65,10 @@ CA.CombatView = (function () {
             add({ type: "puff", x: ev.x, y: ev.y - 24, color: CA.Ink.accent(ev.accent), life: 0.4, seed: id });
             add({ type: "number", x: ev.x, y: ev.y - 70, text: "warded", color: CA.Ink.accent(ev.accent), life: 0.6, small: true });
             break;
+          case "gear":
+            add({ type: "number", x: ev.x, y: ev.y - 96, text: "Found: " + CA.Data.gear.items[ev.id].name,
+              color: CA.Ink.accent("gold"), life: 2.4, small: true });
+            break;
           case "scroll":
             add({ type: "number", x: ev.x, y: ev.y - 96, text: "Scroll: " + CA.Data.techniques[ev.id].name,
               color: CA.Ink.accent("gold"), life: 2.2, small: true });
@@ -365,10 +369,11 @@ CA.CombatView = (function () {
       const got = Object.keys(b.loot);
       if (got.length) {
         const text = "Gathered: " + got.map((id) => b.loot[id] + " " + CA.Inventory.name(id, b.loot[id])).join(", ");
-        CA.Text.body(ctx, text, L.W / 2, L.H * 0.45 - (b.scrolls.length ? 88 : 62), { size: 18, align: "center", weight: 600 });
+        CA.Text.body(ctx, text, L.W / 2, L.H * 0.45 - (b.scrolls.length || b.gear.length ? 88 : 62), { size: 18, align: "center", weight: 600 });
       }
-      if (b.scrolls.length) {
-        const text = "Learned: " + b.scrolls.map((id) => CA.Data.techniques[id].name).join(", ");
+      if (b.scrolls.length || b.gear.length) {
+        const text = b.scrolls.map((id) => "Learned " + CA.Data.techniques[id].name)
+          .concat(b.gear.map((id) => "Found " + CA.Data.gear.items[id].name)).join(", ");
         CA.Text.body(ctx, text, L.W / 2, L.H * 0.45 - 62, { size: 18, align: "center", weight: 600 });
       }
       if (b.resultTime > 0.8) {

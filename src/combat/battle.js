@@ -15,7 +15,10 @@ CA.Combat = (function () {
     const hd = CA.Data.combat.hero;
     // techniques: the two equipped ids; techMult: mastery damage per slot;
     // known: technique ids already learned (so scrolls drop new ones).
-    const m = Object.assign({ hp: 1, dmg: 1, techniques: hd.techniques, techMult: [1, 1], known: [], realm: 0 }, mods);
+    // strike / reach: basic strike damage and range; combatQi / qiRegen:
+    // the Qi pool in fights; owned: gear ids already owned (for drops).
+    const m = Object.assign({ hp: 1, dmg: 1, techniques: hd.techniques, techMult: [1, 1], known: [], realm: 0,
+      strike: 1, reach: 1, combatQi: 0, qiRegen: 1, owned: [] }, mods);
     return {
       enc, bounds, mods: m,
       rng: CA.Rng.create(seed || encounterId),
@@ -31,13 +34,15 @@ CA.Combat = (function () {
       projectiles: [],
       loot: {},
       newLoot: [],
+      gear: [],         // gear ids found in this fight
+      newGear: [],      // not yet handed to the hero (the scene drains it)
       scrolls: [],      // technique ids found in this fight
       newScrolls: [],   // not yet learned (the scene drains it)
       hero: {
         x: (bounds.x0 + bounds.x1) / 2,
         y: bounds.y0 + (bounds.y1 - bounds.y0) * 0.7,
         r: hd.radius, hp: Math.round(hd.hp * m.hp), maxHp: Math.round(hd.hp * m.hp),
-        qi: hd.qiStart, maxQi: hd.qi,
+        qi: hd.qiStart, maxQi: hd.qi + m.combatQi,
         techniques: m.techniques.slice(),   // slot 0 = tech1, slot 1 = tech2
         wardUntil: 0,
         techCd: [0, 0],
@@ -158,11 +163,11 @@ CA.Combat = (function () {
       if (e.dead || h.hitIds.has(e.id)) continue;
       const dx = e.x - h.x, dy = e.y - h.y;
       const d = len(dx, dy);
-      if (d > a.range + e.r) continue;
+      if (d > a.range * b.mods.reach + e.r) continue;
       const ang = Math.acos(Math.max(-1, Math.min(1, (dx * h.facing.x + dy * h.facing.y) / (d || 1))));
       if (d > e.r + h.r && ang > a.arc / 2) continue; // point blank always hits
       h.hitIds.add(e.id);
-      const dmg = Math.round(a.damage * b.rng.range(0.9, 1.1));
+      const dmg = Math.round(a.damage * b.mods.strike * b.rng.range(0.9, 1.1));
       hitEnemy(b, e, dmg, norm(dx, dy), a.knockback);
       // Striking with the body draws Qi out of the fight.
       h.qi = Math.min(h.maxQi, h.qi + (e.def.qiOnHit || 0));
@@ -174,7 +179,7 @@ CA.Combat = (function () {
     const h = b.hero, hd = CA.Data.combat.hero;
     h.attackCd -= dt; h.dodgeCd -= dt; h.invuln -= dt; h.flash -= dt;
     h.techCd[0] -= dt; h.techCd[1] -= dt;
-    if (h.state !== "dead") h.qi = Math.min(h.maxQi, h.qi + hd.qiRegen * dt);
+    if (h.state !== "dead") h.qi = Math.min(h.maxQi, h.qi + hd.qiRegen * b.mods.qiRegen * dt);
     h.stateTime += dt;
     const mv = input.move;
     const moving = len(mv.x, mv.y) > 0.05;
@@ -328,10 +333,27 @@ CA.Combat = (function () {
     b.events.push({ type: "scroll", id, x, y });
   }
 
+  // A piece of gear from `pool` that the hero doesn't own yet (and whose
+  // realm is reached). If there is none, the duplicate reward instead.
+  function dropGear(b, pool, x, y) {
+    const options = (pool || []).filter((id) => b.mods.owned.indexOf(id) < 0 && b.gear.indexOf(id) < 0 &&
+      (CA.Data.gear.items[id].tier || 0) <= b.mods.realm);
+    if (!options.length) {
+      const dup = CA.Data.gear.duplicate;
+      for (const k in dup) gainLoot(b, k, dup[k], x, y);
+      return;
+    }
+    const id = b.rng.pick(options);
+    b.gear.push(id);
+    b.newGear.push(id);
+    b.events.push({ type: "gear", id, x, y });
+  }
+
   function dropLoot(b, e) {
     for (const d of e.def.drops || []) {
       if (b.rng.next() >= d.chance) continue;
       if (d.item === "scroll") dropScroll(b, e.x, e.y);
+      else if (d.item === "gear") dropGear(b, d.pool, e.x, e.y);
       else gainLoot(b, d.item, b.rng.int(d.min, d.max), e.x, e.y);
     }
   }
