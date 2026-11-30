@@ -135,6 +135,9 @@ CA.Scenes.register("explore", (function () {
     const inh = CA.Data.inheritances[id];
     if (inh.reward.technique) CA.Techniques.learn(inh.reward.technique);
     modal = { id, t: 0 };
+    // Nothing else on screen while the scroll is read.
+    CA.Touch.setButtons([]);
+    CA.Touch.setJoystick(false);
     battle.events.push({ type: "chest", x: battle.hero.x, y: battle.hero.y });
     CA.Save.request();
   }
@@ -369,7 +372,11 @@ CA.Scenes.register("explore", (function () {
       // The inheritance scroll holds everything until it is read.
       if (modal) {
         modal.t += dt;
-        if (modal.t > 1.2 && (CA.Input.pressed("tap") || CA.Input.pressed("confirm") || CA.Input.pressed("attack"))) modal = null;
+        if (modal.t > 1.2 && (CA.Input.pressed("tap") || CA.Input.pressed("confirm") || CA.Input.pressed("attack"))) {
+          modal = null;
+          CA.Fight.touchButtons();
+          CA.Touch.setJoystick(true);
+        }
         return;
       }
       const L = layoutFor(roomId);
