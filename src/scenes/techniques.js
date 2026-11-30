@@ -27,7 +27,8 @@ CA.Scenes.register("techniques", (function () {
     const realm = CA.state.hero.realm;
     return Object.keys(CA.Data.techniques).filter((id) => {
       const t = CA.Data.techniques[id];
-      return t.type === type && (CA.Techniques.knows(id) || (t.tier || 0) <= realm);
+      // Unique ones (inheritances) stay secret until found.
+      return t.type === type && (CA.Techniques.knows(id) || ((t.tier || 0) <= realm && !t.unique));
     });
   }
 

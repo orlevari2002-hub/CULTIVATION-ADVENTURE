@@ -118,6 +118,13 @@ power to reach.
 - Game design consequence: the "meridians" path should feel harder for the
   hero than the other paths, at least early on. This pushes the player
   toward variety.
+- **Lore: the Cracked Vessel** (Claude's decision, user agreed). Centuries
+  ago a wanderer was born with broken meridians like the hero; mocked as
+  "the Cracked Vessel", his real name lost. He found that the body around
+  the cracks can soak up Qi and pour it out at once, and sealed his
+  insights in hidden caves marked with a carved bowl split down the middle.
+  His inheritances are the hero's first real hope. Text in
+  `data/inheritances.js`.
 
 ---
 
@@ -661,3 +668,17 @@ passes. Each addition is mainly **new data**, following the rules above.
   for loot tables. Shared fight glue moved to `src/combat/fight.js`; the
   old single-arena scene was removed (its encounter stays in data as
   `ash_valley_arena`). Floating texts stack instead of overlapping.
+- 2026-11-30 — **Step 11 done (hidden caves and inheritances).** Some rooms
+  hold a hollow-sounding boulder (`secret`): strike it to open a hidden cave
+  (`hidden` room with a `back` way out; shown on the minimap once found;
+  `CA.state.world.secrets`). Trials: **Cave of Echoes** (Ash Valley, off
+  Wolf Rise) — bells ring in a sequence (gold), strike them in the same
+  order; **Tomb of the Split Bowl** (Red Pine Ridge, off Hermit's Ruin) —
+  survive three hard waves. Each gives an inheritance once
+  (`CA.state.world.inheritances`), shown as a gold scroll with lore and a
+  red seal: **Cracked Vessel Sutra** (method: Qi +20%, body tempers 50%
+  faster) and **Overflowing Vessel** (tier 1 technique: pours out ALL held
+  Qi in a burst around the hero; damage grows with the Qi spent). Unique
+  techniques (`unique: true`) never drop as scrolls and stay hidden in the
+  Techniques screen until found. Saves now fill missing fields at any depth
+  (`withDefaults` in save.js), so older saves keep working.

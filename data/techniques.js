@@ -4,7 +4,9 @@
 //   battle.js; `accent` is a palette name (CLAUDE.md §2), red by default.
 // type "method": a passive cultivation method; one is practised at a time.
 //   Effects: qiRate (x Qi flow), breath (x focused-breathing bonus),
-//   combat (x HP and damage in fights).
+//   combat (x HP and damage in fights), temper (x body tempering).
+// `unique`: only from an inheritance (data/inheritances.js), never a scroll;
+//   unknown unique ones stay hidden in the Techniques screen.
 // `desc` is shown in the Techniques screen (keep it to one short line).
 // `tier`: the realm (0 = Mortal Dust, 1 = Kindled Breath, ...) needed to use
 //   it. Its scroll only turns up once the hero has reached that realm.
@@ -110,6 +112,30 @@ CA.Data.techniques = {
     hitStop: 0.05,
     assistRange: 340,
   },
+  // Inheritance of the Cracked Vessel, II (data/inheritances.js): spends all
+  // the Qi you hold in one burst around you; the more Qi, the harder it hits.
+  tech_overflowing_vessel: {
+    type: "active",
+    tier: 1,
+    unique: true,         // only from its inheritance, never a scroll
+    name: "Overflowing Vessel",
+    desc: "Pour out ALL your Qi in a burst around you. More Qi, more harm.",
+    button: "Pour",
+    accent: "red",
+    kind: "nova",
+    qiCost: 40,           // the least it needs; it spends everything
+    spendAll: true,
+    perQi: 0.8,           // extra damage per point of Qi spent
+    cooldown: 8,
+    windup: 0.18,
+    recovery: 0.25,
+    range: 125,
+    damage: 25,
+    knockback: 480,
+    breaksGuard: true,
+    hitStop: 0.14,
+    assistRange: 0,
+  },
 
   // ---- cultivation methods (passive) ----
   method_dust_road: {
@@ -132,6 +158,15 @@ CA.Data.techniques = {
     name: "Still Water Canon",
     desc: "Qi flow +10%. Focused breathing gives double.",
     effects: { qiRate: 1.10, breath: 2 },
+  },
+  // Inheritance of the Cracked Vessel, I: Qi soaks into the body.
+  method_cracked_vessel: {
+    type: "method",
+    tier: 0,
+    unique: true,
+    name: "Cracked Vessel Sutra",
+    desc: "Qi flow +20%. The body tempers 50% faster.",
+    effects: { qiRate: 1.2, temper: 1.5 },
   },
   method_iron_marrow: {
     type: "method",

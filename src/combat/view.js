@@ -56,6 +56,7 @@ CA.CombatView = (function () {
             break;
           }
           case "cast": banner = { name: ev.name, accent: ev.accent, t: 0 }; break;
+          case "nova": add({ type: "nova", x: ev.x, y: ev.y, range: ev.range, color: CA.Ink.accent(ev.accent), life: 0.5, seed: id }); shake = 0.18; break;
           case "burst": add({ type: "burst", x: ev.x, y: ev.y, dir: ev.dir, range: ev.range, color: CA.Ink.accent(ev.accent), life: 0.45, seed: id }); break;
           case "noqi":
             // One message at a time, even if the button is tapped again and again.
@@ -314,6 +315,23 @@ CA.CombatView = (function () {
             pts.push({ x: e.x + Math.cos(a) * r, y: e.y - 22 + Math.sin(a) * r * 0.8 });
           }
           CA.Ink.stroke(ctx, pts, { width: 7, color: e.color, alpha: 0.9 * (1 - k), seed: e.seed, taperStart: 0.1, taperEnd: 0.5, dry: 0.6 });
+        } else if (e.type === "nova") {
+          // Overflowing Vessel: a ring of ink bursting outward on all sides.
+          const r = e.range * Math.min(1, 0.25 + k * 2.2);
+          const pts = [];
+          for (let i = 0; i <= 24; i++) {
+            const a = (i / 24) * Math.PI * 2;
+            pts.push({ x: e.x + Math.cos(a) * r, y: e.y - 20 + Math.sin(a) * r * 0.75 });
+          }
+          CA.Ink.stroke(ctx, pts, { width: 10 * (1 - k) + 2, color: e.color, alpha: 0.85 * (1 - k), seed: e.seed, taperStart: 0.05, taperEnd: 0.05, dry: 0.5, smooth: false });
+          const rng = CA.Rng.create(e.seed);
+          ctx.save();
+          ctx.globalAlpha = 0.6 * (1 - k);
+          for (let i = 0; i < 14; i++) {
+            const a = rng.range(0, Math.PI * 2), d = r * rng.range(0.6, 1.05);
+            CA.Ink.blot(ctx, e.x + Math.cos(a) * d, e.y - 20 + Math.sin(a) * d * 0.75, rng.range(3, 8), { color: e.color, seed: rng.int(1, 1e9) });
+          }
+          ctx.restore();
         } else if (e.type === "puff") {
           ctx.save();
           ctx.globalAlpha = 0.5 * (1 - k);

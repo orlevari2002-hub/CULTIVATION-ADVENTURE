@@ -48,7 +48,8 @@ CA.Fight = (function () {
       b.newLoot.length = 0; changed = true;
     }
     if (b.newTemper > 0) {
-      const stages = CA.Body.add(b.newTemper);
+      // Some methods let the body temper faster (e.g. the Cracked Vessel Sutra).
+      const stages = CA.Body.add(b.newTemper * CA.Techniques.effect("temper"));
       b.newTemper = 0;
       if (stages > 0) {
         const bs = CA.Body.status();

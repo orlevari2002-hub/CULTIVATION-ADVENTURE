@@ -30,6 +30,8 @@ CA.State = (function () {
       world: {
         opened: {},           // "region:room" -> true for chests already opened
         visited: {},          // region id -> rooms seen (for the minimap)
+        secrets: {},          // "region:room" -> true once its hidden cave is opened
+        inheritances: {},     // inheritance id -> true once claimed
       },
       gear: {
         owned: { rusted_sword: 0 },  // item id -> upgrade level

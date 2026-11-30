@@ -36,11 +36,20 @@ CA.Save = (function () {
       if (!step) return null;
       s = step(s);
     }
-    // Fill in fields that newer code expects, so a save never breaks.
-    const fresh = CA.State.newGame();
-    s.hero = Object.assign({}, fresh.hero, s.hero);
-    return Object.assign({}, fresh, s);
+    // Fill in fields that newer code expects, at any depth, so a save made
+    // before a feature existed never breaks (e.g. world.secrets).
+    return withDefaults(CA.State.newGame(), s);
   }
+
+  // Saved values win; missing keys come from the defaults. Only plain
+  // objects are merged: arrays and values are taken as saved.
+  function withDefaults(def, saved) {
+    if (!isPlain(def) || !isPlain(saved)) return saved === undefined ? def : saved;
+    const out = Object.assign({}, def);
+    for (const k in saved) out[k] = k in def ? withDefaults(def[k], saved[k]) : saved[k];
+    return out;
+  }
+  function isPlain(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
 
   function readLocal() {
     try {

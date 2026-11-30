@@ -89,11 +89,13 @@ CA.Combat = (function () {
     if (!tech) return false;
     if (h.techCd[slot] > 0) return false;
     if (h.qi < tech.qiCost) { b.events.push({ type: "noqi", x: h.x, y: h.y }); return false; }
-    h.qi -= tech.qiCost;
+    // Most techniques cost a fixed amount; some pour out everything held.
+    const spent = tech.spendAll ? h.qi : tech.qiCost;
+    h.qi -= spent;
     h.techCd[slot] = tech.cooldown;
     aimAt(b, tech.assistRange);
     h.state = "cast"; h.stateTime = 0;
-    h.cast = { tech, slot, done: false };
+    h.cast = { tech, slot, done: false, spent };
     b.events.push({ type: "cast", x: h.x, y: h.y, name: tech.name, accent: tech.accent, id });
     return true;
   }
@@ -127,6 +129,18 @@ CA.Combat = (function () {
           hitIds: new Set(), accent: tech.accent, hitStop: tech.hitStop, groundOffset: 18,
         });
       }
+    } else if (tech.kind === "nova") {
+      // A ring of force all around the hero, fed by the Qi poured into it.
+      const spent = h.cast ? h.cast.spent : 0;
+      const power = dmg + (tech.perQi || 0) * spent * (b.mods.techMult[slot] || 1);
+      b.events.push({ type: "nova", x: h.x, y: h.y, accent: tech.accent, range: tech.range });
+      for (const e of b.enemies) {
+        if (e.dead) continue;
+        const dx = e.x - h.x, dy = e.y - h.y, d = len(dx, dy);
+        if (d > tech.range + e.r) continue;
+        hitEnemy(b, e, power, norm(dx, dy), tech.knockback, { breaksGuard: tech.breaksGuard, accent: tech.accent });
+      }
+      b.hitStop = Math.max(b.hitStop, tech.hitStop);
     } else if (tech.kind === "ward") {
       // A shell of Qi: no damage gets through; what strikes it recoils.
       h.wardUntil = b.time + tech.duration;
